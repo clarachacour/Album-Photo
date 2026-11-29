@@ -1,4 +1,5 @@
 import axios from "axios";
+import { reportError } from "@/lib/monitoring";
 
 // Trailing slashes and a trailing dot are dropped: "https://x.run.app." is a
 // valid name for Chrome and Firefox, but Safari can't reach it (sign-ups
@@ -45,14 +46,55 @@ export function getToken() {
   return localStorage.getItem("album_token");
 }
 
+function serverPhotoUrl(photoId, variant) {
+  const t = getToken();
+  return `${API}/photos/${photoId}/image?auth=${encodeURIComponent(t || "")}&variant=${variant}`;
+}
+
+// Some phones or networks can't reach R2's own address (a blocked domain,
+// a content blocker, a private relay…): the photos then stayed blank. Once
+// a direct link fails to load, that image is loaded through our server
+// instead, and so is every photo after it (see installPhotoLinkFallback).
+const serverUrlOf = new Map(); // direct link → the same photo through our server
+let directLinksFail = false;
+
 export function photoImageUrl(photoId, variant = "thumb") {
   // Straight from R2 when there's a link still valid for at least an hour;
   // otherwise through our server (a size not made yet, a page left open
-  // for days…).
+  // for days, R2 out of reach…).
   const links = photoLinks.get(photoId);
-  if (links?.[variant] && Date.parse(links.expires_at) - Date.now() > 3600 * 1000) return links[variant];
-  const t = getToken();
-  return `${API}/photos/${photoId}/image?auth=${encodeURIComponent(t || "")}&variant=${variant}`;
+  if (!directLinksFail && links?.[variant] && Date.parse(links.expires_at) - Date.now() > 3600 * 1000) {
+    if (!serverUrlOf.has(links[variant])) serverUrlOf.set(links[variant], serverPhotoUrl(photoId, variant));
+    return links[variant];
+  }
+  return serverPhotoUrl(photoId, variant);
+}
+
+/** Watches every image on the page: a photo whose direct link fails to load
+ * is loaded again through our server. Installed once, when the site starts. */
+export function installPhotoLinkFallback() {
+  if (typeof document === "undefined") return;
+  document.addEventListener(
+    "error",
+    (e) => {
+      const img = e.target;
+      if (!img || img.tagName !== "IMG") return;
+      const fallback = serverUrlOf.get(img.getAttribute("src"));
+      if (!fallback) return;
+      if (!directLinksFail) {
+        directLinksFail = true;
+        // Once per visit, to know how often it happens (when Sentry is on).
+        reportError(new Error("Direct photo links fail on this device: photos now load through the server"));
+      }
+      img.src = fallback;
+    },
+    true // image errors don't bubble: caught on the way down
+  );
+}
+
+/** Whether direct links failed on this device (tests). */
+export function directPhotoLinksFailed() {
+  return directLinksFail;
 }
 
 
