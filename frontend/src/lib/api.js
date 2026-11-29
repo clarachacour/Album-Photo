@@ -1,5 +1,5 @@
 import axios from "axios";
-import { reportError } from "@/lib/monitoring";
+import { reportWarning } from "@/lib/monitoring";
 
 // Trailing slashes and a trailing dot are dropped: "https://x.run.app." is a
 // valid name for Chrome and Firefox, but Safari can't reach it (sign-ups
@@ -59,14 +59,33 @@ function serverPhotoUrl(photoId, variant) {
 // and after is loaded through our server instead.
 const PROBE_MS = 8000;
 const serverUrlOf = new Map(); // direct link → the same photo through our server
-let directLinksFail = false;
+// Remembered on the device for a week: its next visits load the photos
+// through our server at once, without the check's wait. After a week the
+// direct links are tried again (the network may have changed).
+const FAIL_KEY = "everbook_direct_photos_fail";
+const REMEMBER_MS = 7 * 86400 * 1000;
+function rememberedFail() {
+  try {
+    const at = Number(localStorage.getItem(FAIL_KEY));
+    return at > 0 && Date.now() - at < REMEMBER_MS;
+  } catch {
+    return false;
+  }
+}
+let directLinksFail = rememberedFail();
 let probeStarted = false;
 
 function switchToServerLinks() {
   if (directLinksFail) return;
   directLinksFail = true;
-  // Once per visit, to know how often it happens (when Sentry is on).
-  reportError(new Error("Direct photo links fail on this device: photos now load through the server"));
+  try {
+    localStorage.setItem(FAIL_KEY, String(Date.now()));
+  } catch {
+    /* not remembered: checked again next visit */
+  }
+  // Once per device and week, to know how often it happens (when Sentry
+  // is on): a warning, the site handled it.
+  reportWarning("Direct photo links fail on this device: photos now load through the server");
   if (typeof document === "undefined") return;
   for (const img of document.querySelectorAll("img")) {
     const fallback = serverUrlOf.get(img.getAttribute("src"));

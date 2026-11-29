@@ -33,6 +33,12 @@ export function reportError(error, extra) {
   return null;
 }
 
+/** Something worth knowing that the site handled itself: a warning, not an error. */
+export function reportWarning(message) {
+  if (sentry) return sentry.captureMessage(message, "warning");
+  return null;
+}
+
 /** Sends a deliberate error (admin "Test Sentry" button); null when Sentry isn't configured. */
 export async function sendTestError() {
   if (!sentry) return null;

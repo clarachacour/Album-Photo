@@ -8,18 +8,24 @@ globalThis.document = {
   addEventListener: (type, fn) => type === "error" && (onError = fn),
   querySelectorAll: () => pageImages,
 };
-globalThis.localStorage = { getItem: () => "tok", removeItem: () => {}, setItem: () => {} };
+const store = {};
+globalThis.localStorage = {
+  getItem: (k) => (k === "album_token" ? "tok" : store[k] ?? null),
+  removeItem: (k) => delete store[k],
+  setItem: (k, v) => (store[k] = v),
+};
 globalThis.Image = class {
   constructor() {
     probes.push(this);
   }
 };
-vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
+vi.mock("@/lib/monitoring", () => ({ reportWarning: vi.fn() }));
 
 const img = (src) => ({ tagName: "IMG", src, getAttribute: () => src });
 const expires_at = new Date(Date.now() + 3 * 86400 * 1000).toISOString();
 
-async function freshApi() {
+async function freshApi({ keepMemory = false } = {}) {
+  if (!keepMemory) for (const k of Object.keys(store)) delete store[k];
   vi.resetModules();
   probes.length = 0;
   pageImages = [];
@@ -69,5 +75,21 @@ describe("direct photo links that don't work", () => {
     vi.advanceTimersByTime(20000);
     expect(api.directPhotoLinksFailed()).toBe(false);
     expect(api.photoImageUrl("b")).toContain("r2.cloudflarestorage.com");
+  });
+
+  it("the device remembers it for a week: next visits use our server at once", async () => {
+    let api = await freshApi();
+    api.photoImageUrl("a");
+    probes[0].onerror();
+    expect(api.directPhotoLinksFailed()).toBe(true);
+    // Next visit (the page loaded again).
+    api = await freshApi({ keepMemory: true });
+    expect(api.directPhotoLinksFailed()).toBe(true);
+    expect(api.photoImageUrl("a")).toMatch(/\/api\/photos\/a\/image\?/);
+    expect(probes).toHaveLength(0); // no check, no wait
+    // A week later: the direct links are tried again.
+    store.everbook_direct_photos_fail = String(Date.now() - 8 * 86400 * 1000);
+    api = await freshApi({ keepMemory: true });
+    expect(api.photoImageUrl("a")).toContain("r2.cloudflarestorage.com");
   });
 });
