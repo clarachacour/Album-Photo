@@ -52,11 +52,41 @@ function serverPhotoUrl(photoId, variant) {
 }
 
 // Some phones or networks can't reach R2's own address (a blocked domain,
-// a content blocker, a private relay…): the photos then stayed blank. Once
-// a direct link fails to load, that image is loaded through our server
-// instead, and so is every photo after it (see installPhotoLinkFallback).
+// a content blocker, a private relay…): the photos then stayed blank —
+// sometimes with an error, sometimes with a request that never ends. The
+// first direct link handed out is checked (a picture that must arrive
+// within PROBE_MS); if it fails or doesn't arrive, every photo on the page
+// and after is loaded through our server instead.
+const PROBE_MS = 8000;
 const serverUrlOf = new Map(); // direct link → the same photo through our server
 let directLinksFail = false;
+let probeStarted = false;
+
+function switchToServerLinks() {
+  if (directLinksFail) return;
+  directLinksFail = true;
+  // Once per visit, to know how often it happens (when Sentry is on).
+  reportError(new Error("Direct photo links fail on this device: photos now load through the server"));
+  if (typeof document === "undefined") return;
+  for (const img of document.querySelectorAll("img")) {
+    const fallback = serverUrlOf.get(img.getAttribute("src"));
+    if (fallback) img.src = fallback;
+  }
+  // Images drawn later ask photoImageUrl again: they get our server.
+}
+
+function probeDirectLinks(url) {
+  if (probeStarted || typeof Image === "undefined" || typeof document === "undefined") return;
+  probeStarted = true;
+  const img = new Image();
+  const timer = setTimeout(switchToServerLinks, PROBE_MS);
+  img.onload = () => clearTimeout(timer);
+  img.onerror = () => {
+    clearTimeout(timer);
+    switchToServerLinks();
+  };
+  img.src = url;
+}
 
 export function photoImageUrl(photoId, variant = "thumb") {
   // Straight from R2 when there's a link still valid for at least an hour;
@@ -65,13 +95,15 @@ export function photoImageUrl(photoId, variant = "thumb") {
   const links = photoLinks.get(photoId);
   if (!directLinksFail && links?.[variant] && Date.parse(links.expires_at) - Date.now() > 3600 * 1000) {
     if (!serverUrlOf.has(links[variant])) serverUrlOf.set(links[variant], serverPhotoUrl(photoId, variant));
+    probeDirectLinks(links[variant]);
     return links[variant];
   }
   return serverPhotoUrl(photoId, variant);
 }
 
 /** Watches every image on the page: a photo whose direct link fails to load
- * is loaded again through our server. Installed once, when the site starts. */
+ * is loaded again through our server, and the ones after it too. Installed
+ * once, when the site starts. */
 export function installPhotoLinkFallback() {
   if (typeof document === "undefined") return;
   document.addEventListener(
@@ -81,11 +113,7 @@ export function installPhotoLinkFallback() {
       if (!img || img.tagName !== "IMG") return;
       const fallback = serverUrlOf.get(img.getAttribute("src"));
       if (!fallback) return;
-      if (!directLinksFail) {
-        directLinksFail = true;
-        // Once per visit, to know how often it happens (when Sentry is on).
-        reportError(new Error("Direct photo links fail on this device: photos now load through the server"));
-      }
+      switchToServerLinks();
       img.src = fallback;
     },
     true // image errors don't bubble: caught on the way down
