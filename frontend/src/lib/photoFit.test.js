@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, coverSize, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { clampZoom, coverSize, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 
 const realAspect = (box, orientation) => (box.w / box.h) * pageAspect(orientation);
 
@@ -129,5 +129,35 @@ describe("quarter turns", () => {
     const p = turnPatch({ scale: 1 }, 30, 0.6);
     expect(p.quarter_fit).toBe(false);
     expect(p.scale).toBeGreaterThan(1);
+  });
+});
+
+describe("Turn button (quarterTurnPatch)", () => {
+  it("turns frame and photo together: sides swapped on the page, same place, nothing zoomed", () => {
+    const item = { x: 0.2, y: 0.1, w: 0.3, h: 0.4, scale: 1.2, focal_x: 0.2, focal_y: 0.7, photo_aspect: 1.5 };
+    const p = quarterTurnPatch(item, "portrait");
+    const pa = pageAspect("portrait");
+    expect(p.w * pa).toBeCloseTo(item.h, 6); // real width = old real height
+    expect(p.h).toBeCloseTo(item.w * pa, 6);
+    expect(p.x + p.w / 2).toBeCloseTo(item.x + item.w / 2, 6); // same centre
+    expect(p.y + p.h / 2).toBeCloseTo(item.y + item.h / 2, 6);
+    expect(p).toMatchObject({ rotation: 90, quarter_fit: true });
+    expect(p.scale).toBeUndefined(); // zoom kept
+    expect(p.focal_x).toBeCloseTo(0.3); // the same part in view, turned
+    expect(p.focal_y).toBeCloseTo(0.2);
+    // Four turns: back where it started.
+    let it2 = { ...item };
+    for (let i = 0; i < 4; i++) it2 = { ...it2, ...quarterTurnPatch(it2, "portrait") };
+    expect(it2.rotation % 360).toBe(0);
+    expect(it2.w).toBeCloseTo(item.w, 6);
+    expect(it2.focal_x).toBeCloseTo(item.focal_x, 6);
+    expect(it2.focal_y).toBeCloseTo(item.focal_y, 6);
+  });
+
+  it("stays inside the page", () => {
+    const p = quarterTurnPatch({ x: 0, y: 0.05, w: 1, h: 0.9 }, "portrait");
+    expect(p.x).toBeGreaterThanOrEqual(0);
+    expect(p.x + p.w).toBeLessThanOrEqual(1 + 1e-9);
+    expect(p.y + p.h).toBeLessThanOrEqual(1 + 1e-9);
   });
 });

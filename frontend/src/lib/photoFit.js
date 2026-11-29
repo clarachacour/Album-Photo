@@ -216,3 +216,38 @@ export function turnPatch(item, degrees, frameAspect) {
   if (isQuarterTurn(r)) return { rotation: r, quarter_fit: true, scale: Math.min(scale, 1) };
   return { rotation: r, quarter_fit: false, scale: Math.max(item.quarter_fit ? 1 : scale, zoomToFillTurned(frameAspect, r)) };
 }
+
+/**
+ * "Turn" button: the photo and its frame turn together by a quarter turn
+ * (clockwise), around the frame's centre. Nothing is zoomed or cut: the
+ * frame takes the turned shape and shows exactly what it showed, on its
+ * side. Kept inside the page (made smaller only if it no longer fits).
+ */
+export function quarterTurnPatch(item, orientation) {
+  const pa = pageAspect(orientation);
+  const cx = item.x + item.w / 2;
+  const cy = item.y + item.h / 2;
+  // Width and height swap on the page (positions are shares of the page's
+  // width and height, which differ).
+  let w = item.h / pa;
+  let h = item.w * pa;
+  const k = Math.min(1, 1 / w, 1 / h);
+  w *= k;
+  h *= k;
+  const x = Math.min(Math.max(cx - w / 2, 0), 1 - w);
+  const y = Math.min(Math.max(cy - h / 2, 0), 1 - h);
+  let rotation = Math.round((item.rotation || 0) / 90) * 90 + 90;
+  if (rotation > 180) rotation -= 360;
+  // A photo turned the old way (zoomed in to fill) starts fresh; otherwise
+  // the same part stays in view, turned with it.
+  const fresh = !!item.rotation && !item.quarter_fit;
+  const fx = item.focal_x ?? 0.5;
+  const fy = item.focal_y ?? 0.5;
+  return {
+    x, y, w, h,
+    slot: { x, y, w, h },
+    rotation,
+    quarter_fit: true,
+    ...(fresh ? { scale: 1, focal_x: 0.5, focal_y: 0.5 } : { focal_x: 1 - fy, focal_y: fx }),
+  };
+}

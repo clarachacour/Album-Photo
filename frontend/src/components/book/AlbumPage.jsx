@@ -10,7 +10,7 @@ import { DraggableItem } from "@/components/book/DraggableItem";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { REFERENCE_PAGE_PX } from "@/components/book/textMeasure";
 import { FramedPhoto } from "@/components/book/FramedPhoto";
-import { cropPatch, isCropped, minZoom, pageAspect, shownAspect, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { cropPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 
 /**
  * AlbumPage renders one printable page with draggable + resizable items.
@@ -301,6 +301,7 @@ export function AlbumPage({
                   w={item.w}
                   onDuplicate={onDuplicateItem ? () => onDuplicateItem(item.id) : undefined}
                   onEdit={() => onEnterCrop && onEnterCrop(item.id)}
+                  onTurn={() => onUpdateItem && onUpdateItem(item.id, quarterTurnPatch(item, orientation))}
                   onSwap={() => onSwapAction && onSwapAction(pageIndex, isSwapSource ? null : item.id)}
                   isSwapping={isSwapSource}
                   onBringForward={() => onReorderLayer && onReorderLayer(item.id, "forward")}

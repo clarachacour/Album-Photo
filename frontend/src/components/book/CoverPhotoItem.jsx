@@ -5,7 +5,7 @@ import { PhotoFrameToolbar, PhotoEditToolbar, PhotoPanOverlay } from "@/componen
 import { DraggableItem } from "@/components/book/DraggableItem";
 import { FramedPhoto } from "@/components/book/FramedPhoto";
 import { coverItemImageSrc } from "@/lib/api";
-import { cropPatch, isCropped, minZoom, pageAspect, shownAspect, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { cropPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 import { coverPhotoWarnings, isCoverPhotoItem } from "@/lib/printQuality";
 import { useNaturalSize } from "@/lib/useNaturalSize";
 
@@ -134,6 +134,7 @@ export function CoverPhotoItem({
           w={item.w}
           onDuplicate={onDuplicate}
           onEdit={() => setInCrop(true)}
+          onTurn={() => update(quarterTurnPatch({ ...item, scale }, orientation))}
           hideSwap
           hideReorder={!onReorder}
           onBringForward={() => onReorder && onReorder("forward")}

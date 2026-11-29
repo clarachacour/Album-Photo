@@ -676,7 +676,8 @@
       "layout": "Layout",
       "text": "Text",
       "addPage": "+ Page",
-      "deletePage": "Delete page"
+      "deletePage": "Delete page",
+      "turn": "Turn"
     },
     "clickToSwap": "Click another photo to swap, or an empty spot on any page to move it there (Esc to cancel)",
     "swapWithAnother": "Swap or move this photo",
@@ -695,7 +696,8 @@
       "original": "Original photo",
       "light": "Brighten a little",
       "strong": "Brighten a lot"
-    }
+    },
+    "turnQuarter": "Turn a quarter turn (frame and photo together)"
   },
   "albumPage": {
     "sameSize": {

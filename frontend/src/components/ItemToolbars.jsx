@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, Trash2, Check, Bold, Palette, ArrowLeftRight, ChevronUp, ChevronDown, Expand, Sun, Loader2, Copy } from "lucide-react";
+import { Pencil, Trash2, Check, Bold, Palette, ArrowLeftRight, ChevronUp, ChevronDown, Expand, Sun, Loader2, Copy, RotateCw } from "lucide-react";
 import { MAX_ZOOM } from "@/lib/photoFit";
 import { DegreesInput } from "@/components/DegreesInput";
 import { FontPicker } from "@/components/FontPicker";
@@ -84,7 +84,7 @@ function ToolbarButton({ onClick, title, tid, danger, label, children }) {
 }
 
 /** Frame selected (not yet editing): move/resize via the frame itself, plus edit + swap + layer + delete actions. */
-export function PhotoFrameToolbar({ x, y, w, onEdit, onSwap, isSwapping, onBringForward, onSendBackward, onDelete, onShowWhole, emptyFrame, hideSwap, hideReorder, brighten, onDuplicate }) {
+export function PhotoFrameToolbar({ x, y, w, onEdit, onTurn, onSwap, isSwapping, onBringForward, onSendBackward, onDelete, onShowWhole, emptyFrame, hideSwap, hideReorder, brighten, onDuplicate }) {
   const { t } = useTranslation();
   const [brightenOpen, setBrightenOpen] = useState(false);
   return (
@@ -94,6 +94,12 @@ export function PhotoFrameToolbar({ x, y, w, onEdit, onSwap, isSwapping, onBring
           <ToolbarButton onClick={onEdit} title={t("toolbars.editPhoto")} tid="frame-edit-btn" label={t("toolbars.short.edit")}>
             <Pencil size={14} />
           </ToolbarButton>
+          {/* A quarter turn, frame and photo together: nothing zoomed or cut. */}
+          {onTurn && (
+            <ToolbarButton onClick={onTurn} title={t("toolbars.turnQuarter")} tid="frame-turn-btn" label={t("toolbars.short.turn")}>
+              <RotateCw size={14} />
+            </ToolbarButton>
+          )}
           {/* A dark photo (or a brightened copy): lighter copies to choose
               from, or back to the original. */}
           {brighten && (

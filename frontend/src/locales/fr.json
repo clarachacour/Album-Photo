@@ -676,7 +676,8 @@
       "layout": "Mise en page",
       "text": "Texte",
       "addPage": "+ Page",
-      "deletePage": "Suppr. page"
+      "deletePage": "Suppr. page",
+      "turn": "Tourner"
     },
     "clickToSwap": "Cliquez sur une autre photo pour l'échanger, ou sur un endroit vide d'une page pour l'y déplacer (Échap pour annuler)",
     "swapWithAnother": "Échanger ou déplacer la photo",
@@ -695,7 +696,8 @@
       "original": "Photo d'origine",
       "light": "Éclaircir un peu",
       "strong": "Éclaircir beaucoup"
-    }
+    },
+    "turnQuarter": "Tourner d'un quart de tour (le cadre et la photo ensemble)"
   },
   "albumPage": {
     "sameSize": {
