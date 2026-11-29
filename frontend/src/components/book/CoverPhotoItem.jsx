@@ -5,7 +5,7 @@ import { PhotoFrameToolbar, PhotoEditToolbar, PhotoPanOverlay } from "@/componen
 import { DraggableItem } from "@/components/book/DraggableItem";
 import { FramedPhoto } from "@/components/book/FramedPhoto";
 import { coverItemImageSrc } from "@/lib/api";
-import { cropPatch, isCropped, minZoom, pageAspect, wholePhotoFields, zoomToFillTurned } from "@/lib/photoFit";
+import { cropPatch, isCropped, minZoom, pageAspect, shownAspect, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 import { coverPhotoWarnings, isCoverPhotoItem } from "@/lib/printQuality";
 import { useNaturalSize } from "@/lib/useNaturalSize";
 
@@ -64,7 +64,7 @@ export function CoverPhotoItem({
   const scale = item.scale ?? (item.is_photo ? 1 : minZoom(frameAspect, photoAspect));
   const update = (patch) => onUpdate && onUpdate(patch);
   // Turning the photo in its frame zooms in as needed to keep it filled.
-  const turnPhotoPatch = (r) => ({ rotation: r, scale: Math.max(scale, zoomToFillTurned(frameAspect, r)) });
+  const turnPhotoPatch = (r) => turnPatch({ ...item, scale }, r, frameAspect);
   const withAspect = { ...item, photo_aspect: photoAspect };
   // Print warnings, in the editor only. A photo placed before its pixel size
   // was kept on it is measured from the printed file itself.
@@ -109,6 +109,7 @@ export function CoverPhotoItem({
               focalX={focalX}
               focalY={focalY}
               rotation={rotation}
+              quarterFit={!!item.quarter_fit}
               onAspect={setLoadedAspect}
             />
           )}
@@ -148,7 +149,7 @@ export function CoverPhotoItem({
           y={item.y}
           w={item.w}
           scale={scale}
-          minScale={minZoom(frameAspect, photoAspect)}
+          minScale={minZoom(frameAspect, shownAspect(item, photoAspect))}
           onScaleChange={(s) => update({ scale: s })}
           rotation={rotation}
           onRotationChange={(r) => update(turnPhotoPatch(r))}

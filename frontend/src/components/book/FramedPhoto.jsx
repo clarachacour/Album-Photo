@@ -13,7 +13,7 @@ import { clampZoom, photoRect } from "@/lib/photoFit";
  * photoAspect (width / height) comes from the page item when known; otherwise
  * it's read from the image once loaded (albums created before it was stored).
  */
-export function FramedPhoto({ src, frameAspect, photoAspect, zoom = 1, focalX = 0.5, focalY = 0.5, rotation = 0, onAspect }) {
+export function FramedPhoto({ src, frameAspect, photoAspect, zoom = 1, focalX = 0.5, focalY = 0.5, rotation = 0, quarterFit = false, onAspect }) {
   const [loadedAspect, setLoadedAspect] = useState(null);
   const aspect = photoAspect || loadedAspect;
 
@@ -45,6 +45,32 @@ export function FramedPhoto({ src, frameAspect, photoAspect, zoom = 1, focalX = 
           objectPosition: `${focalX * 100}% ${focalY * 100}%`,
           transform: `scale(${Math.max(zoom || 1, 1)}) rotate(${rotation}deg)`,
           transformOrigin: `${focalX * 100}% ${focalY * 100}%`,
+        }}
+      />
+    );
+  }
+
+  if (quarterFit) {
+    // Turned by a quarter turn: placed as a photo with its sides swapped
+    // (on its side, 90°/270°), then the picture is drawn turned around its
+    // centre inside that box.
+    const side = Math.abs(((((rotation || 0) % 180) + 180) % 180) - 90) < 0.01;
+    const shown = side ? 1 / aspect : aspect;
+    const r = photoRect(frameAspect, shown, clampZoom(zoom, frameAspect, shown), focalX, focalY);
+    const w = side ? r.h / frameAspect : r.w; // the picture before turning, as shares of the frame
+    const h = side ? r.w * frameAspect : r.h;
+    return (
+      <img
+        {...common}
+        style={{
+          position: "absolute",
+          left: `${(r.left + r.w / 2 - w / 2) * 100}%`,
+          top: `${(r.top + r.h / 2 - h / 2) * 100}%`,
+          width: `${w * 100}%`,
+          height: `${h * 100}%`,
+          maxWidth: "none",
+          transform: rotation ? `rotate(${rotation}deg)` : undefined,
+          transformOrigin: "50% 50%",
         }}
       />
     );

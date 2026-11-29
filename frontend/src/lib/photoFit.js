@@ -16,6 +16,30 @@ export function photoAspectOf(photo) {
   return photo?.width && photo?.height ? photo.width / photo.height : null;
 }
 
+/** Whether `degrees` is a quarter turn (0, ±90, ±180…), within a hair. */
+export function isQuarterTurn(degrees) {
+  const m = (((degrees || 0) % 90) + 90) % 90;
+  return m < 0.01 || m > 89.99;
+}
+
+/** A turn of `degrees` near a quarter turn (within 2°) lands on it. */
+export function snapTurn(degrees) {
+  const q = Math.round((degrees || 0) / 90) * 90;
+  return Math.abs((degrees || 0) - q) <= 2 ? q : degrees;
+}
+
+/**
+ * The proportions the photo shows in its frame: a photo given a quarter
+ * turn (item.quarter_fit, set when it's turned by 90° or 270°) shows on its
+ * side, its width and height swapped. Photos turned before this kept the
+ * old way (zoomed in to fill): quarter_fit isn't set on them.
+ */
+export function shownAspect(item, aspect) {
+  if (!aspect || !item?.quarter_fit) return aspect;
+  const half = (((item.rotation || 0) % 180) + 180) % 180;
+  return Math.abs(half - 90) < 0.01 ? 1 / aspect : aspect;
+}
+
 /** Largest box with the photo's proportions inside `slot`, centered in it. */
 export function fitBoxToAspect(slot, photoAspect, orientation) {
   const box = { x: slot.x, y: slot.y, w: slot.w, h: slot.h };
@@ -118,12 +142,13 @@ export function wholePhotoFields(item, photo, orientation) {
   const slot = item.slot || { x: item.x, y: item.y, w: item.w, h: item.h };
   const aspect = photoAspectOf(photo) || item.photo_aspect;
   if (!aspect) return {};
-  return { ...fitBoxToAspect(slot, aspect, orientation), slot, photo_aspect: aspect, scale: 1 };
+  // A photo on its side (quarter turn) shows with its sides swapped.
+  return { ...fitBoxToAspect(slot, shownAspect(item, aspect), orientation), slot, photo_aspect: aspect, scale: 1, focal_x: 0.5, focal_y: 0.5 };
 }
 
 /** Whether a frame currently hides part of its photo (beyond rounding). */
 export function isCropped(item, photo, orientation) {
-  const aspect = photoAspectOf(photo) || item.photo_aspect;
+  const aspect = shownAspect(item, photoAspectOf(photo) || item.photo_aspect);
   if (!aspect || !item.w || !item.h) return false;
   return cutFraction((item.w / item.h) * pageAspect(orientation), aspect) > 0.005;
 }
@@ -148,8 +173,11 @@ export function zoomToFillTurned(frameAspect, degrees) {
  * `patch` (new x/y/w/h). Pulled past the photo's edge, the photo grows to
  * keep the frame filled. A photo turned in its frame keeps the old way.
  */
-export function cropPatch(item, patch, orientation, photoAspect) {
-  if (!photoAspect || item.rotation || (patch.w === undefined && patch.h === undefined)) return patch;
+export function cropPatch(item, patch, orientation, rawAspect) {
+  // A photo on its side (quarter turn) is cropped like any other, with its
+  // sides swapped; one turned by another angle keeps the old way.
+  const photoAspect = shownAspect(item, rawAspect);
+  if (!photoAspect || (item.rotation && !item.quarter_fit) || (patch.w === undefined && patch.h === undefined)) return patch;
   const pa = pageAspect(orientation);
   const n = { x: item.x, y: item.y, w: item.w, h: item.h, ...patch };
   // Frame sizes in one unit (page height = 1).
@@ -175,4 +203,16 @@ export function cropPatch(item, patch, orientation, photoAspect) {
   const niw = nc.w * nz * nw, nih = nc.h * nz * nh;
   const focal = (offset, frame, img) => (Math.abs(frame - img) < 1e-9 ? 0.5 : Math.min(1, Math.max(0, offset / (frame - img))));
   return { ...patch, scale: nz, focal_x: focal(left, nw, niw), focal_y: focal(top, nh, nih) };
+}
+
+/**
+ * The fields for turning a photo in its frame by `degrees`. A quarter turn
+ * (snapped to within 2°) shows the photo on its side, whole when zoomed
+ * out; any other angle zooms in just enough to keep the frame filled.
+ */
+export function turnPatch(item, degrees, frameAspect) {
+  const r = snapTurn(degrees);
+  const scale = item.scale ?? 1;
+  if (isQuarterTurn(r)) return { rotation: r, quarter_fit: true, scale: Math.min(scale, 1) };
+  return { rotation: r, quarter_fit: false, scale: Math.max(item.quarter_fit ? 1 : scale, zoomToFillTurned(frameAspect, r)) };
 }

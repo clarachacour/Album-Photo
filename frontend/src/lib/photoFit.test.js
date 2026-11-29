@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, coverSize, fitBoxToAspect, fitItemToPhoto, isCropped, minZoom, pageAspect, photoRect, wholePhotoFields } from "@/lib/photoFit";
+import { clampZoom, coverSize, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 
 const realAspect = (box, orientation) => (box.w / box.h) * pageAspect(orientation);
 
@@ -92,5 +92,42 @@ describe("fitItemToPhoto", () => {
     expect(realAspect(whole, "portrait")).toBeCloseTo(0.75, 6);
     expect(whole.scale).toBe(1);
     expect(isCropped(whole, portrait, "portrait")).toBe(false);
+  });
+});
+
+describe("quarter turns", () => {
+  it("snaps near a quarter turn and knows one", () => {
+    expect(snapTurn(88.5)).toBe(90);
+    expect(snapTurn(-91)).toBe(-90);
+    expect(snapTurn(45)).toBe(45);
+    expect(isQuarterTurn(-90)).toBe(true);
+    expect(isQuarterTurn(180)).toBe(true);
+    expect(isQuarterTurn(30)).toBe(false);
+  });
+
+  it("a photo on its side shows with its sides swapped", () => {
+    expect(shownAspect({ rotation: 90, quarter_fit: true }, 1.5)).toBeCloseTo(1 / 1.5);
+    expect(shownAspect({ rotation: -90, quarter_fit: true }, 1.5)).toBeCloseTo(1 / 1.5);
+    expect(shownAspect({ rotation: 180, quarter_fit: true }, 1.5)).toBe(1.5);
+    // Turned before this: unchanged.
+    expect(shownAspect({ rotation: 90 }, 1.5)).toBe(1.5);
+  });
+
+  it("turning by a quarter turn doesn't zoom in, and the whole photo can be shown", () => {
+    const item = { x: 0.1, y: 0.1, w: 0.3, h: 0.5, scale: 1 };
+    const turned = { ...item, ...turnPatch(item, 90, 0.6) };
+    expect(turned).toMatchObject({ rotation: 90, quarter_fit: true, scale: 1 });
+    // A landscape photo (3:2) on its side in a portrait frame: shown whole
+    // in a frame with its turned (portrait) shape.
+    const whole = wholePhotoFields(turned, { width: 1500, height: 1000 }, "portrait");
+    expect(((whole.w / whole.h) * pageAspect("portrait"))).toBeCloseTo(1000 / 1500, 3);
+    expect(isCropped({ ...turned, ...whole }, { width: 1500, height: 1000 }, "portrait")).toBe(false);
+    expect(minZoom(0.6, shownAspect(turned, 1.5))).toBeLessThan(1);
+  });
+
+  it("another angle still zooms in to keep the frame filled", () => {
+    const p = turnPatch({ scale: 1 }, 30, 0.6);
+    expect(p.quarter_fit).toBe(false);
+    expect(p.scale).toBeGreaterThan(1);
   });
 });

@@ -10,7 +10,7 @@ import { DraggableItem } from "@/components/book/DraggableItem";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { REFERENCE_PAGE_PX } from "@/components/book/textMeasure";
 import { FramedPhoto } from "@/components/book/FramedPhoto";
-import { cropPatch, isCropped, minZoom, pageAspect, wholePhotoFields, zoomToFillTurned } from "@/lib/photoFit";
+import { cropPatch, isCropped, minZoom, pageAspect, shownAspect, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 
 /**
  * AlbumPage renders one printable page with draggable + resizable items.
@@ -202,9 +202,10 @@ export function AlbumPage({
           const rotation = item.rotation || 0;
           const frameRotation = item.frame_rotation || 0;
           const inCrop = isSel && cropMode;
-          // Turning the photo in its frame zooms in as needed to keep the
-          // frame filled (never zooms out: the person may have zoomed in).
-          const turnPhotoPatch = (r) => ({ rotation: r, scale: Math.max(scale, zoomToFillTurned(frameAspect, r)) });
+          // Turning the photo in its frame: a quarter turn shows it on its
+          // side (whole when zoomed out); another angle zooms in as needed
+          // to keep the frame filled (see turnPatch).
+          const turnPhotoPatch = (r) => turnPatch(item, r, frameAspect);
           const isSwapSource = swapSourceItemId === item.id;
           const isEmpty = !item.photo_id;
           // A frame left without a photo is only an editing aid: not printed.
@@ -258,6 +259,7 @@ export function AlbumPage({
                     focalX={focalX}
                     focalY={focalY}
                     rotation={rotation}
+                    quarterFit={!!item.quarter_fit}
                     onAspect={(a) => setLoadedAspects((prev) => (prev[item.id] === a ? prev : { ...prev, [item.id]: a }))}
                   />
                 )}
@@ -340,7 +342,7 @@ export function AlbumPage({
                   y={item.y}
                   w={item.w}
                   scale={scale}
-                  minScale={minZoom(frameAspect, photoAspect)}
+                  minScale={minZoom(frameAspect, shownAspect(item, photoAspect))}
                   onScaleChange={(s) => onUpdateItem && onUpdateItem(item.id, { scale: s })}
                   rotation={rotation}
                   onRotationChange={(r) => onUpdateItem && onUpdateItem(item.id, turnPhotoPatch(r))}
