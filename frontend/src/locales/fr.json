@@ -1092,7 +1092,8 @@
       "hint": "Transforme la photo en ombre d'une seule couleur. Marche mieux avec des personnes en entier, sur un fond simple.",
       "color": "Couleur de la silhouette",
       "undo": "Revenir à la photo",
-      "failed": "La silhouette n'a pas pu être faite. Réessayez."
+      "failed": "La silhouette n'a pas pu être faite. Réessayez.",
+      "addTitle": "Ajouter une silhouette"
     }
   },
   "checkout": {

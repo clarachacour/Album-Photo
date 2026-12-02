@@ -264,7 +264,7 @@ export function makeCoverEditingActions({ setAlbum, albumId, coverSel, setCoverS
   // the cover (sent from the phone, Google Photos, an album photo — see
   // CoverImagePicker), as the server returned it.
   const addCoverImage = async (source, replaceItemId = null, side = coverSel?.side || "front") => {
-    if (!source || !albumId) return;
+    if (!source || !albumId) return null;
     const key = side === "back" ? "back_extra_items" : "extra_items";
     try {
       let data = source;
@@ -285,8 +285,10 @@ export function makeCoverEditingActions({ setAlbum, albumId, coverSel, setCoverS
       if (replaceItemId) {
         // Becomes a photo (even in place of a template's logo): edited like
         // the photos inside the album, starting fresh in its frame.
-        updateCoverItem(replaceItemId, { image_url: imageUrl, storage_path: data.storage_path, asset: null, is_photo: true, photo_aspect: null, scale: 1, rotation: 0, focal_x: 0.5, focal_y: 0.5, ...quality }, side);
+        const fields = { image_url: imageUrl, storage_path: data.storage_path, asset: null, is_photo: true, photo_aspect: null, scale: 1, rotation: 0, focal_x: 0.5, focal_y: 0.5, ...quality };
+        updateCoverItem(replaceItemId, fields, side);
         toast.success(i18n.t("coverPanel.toast.imageReplaced"));
+        return { id: replaceItemId, type: "image", ...fields };
       } else {
         const newItem = {
           id: cryptoRandom(),
@@ -303,10 +305,13 @@ export function makeCoverEditingActions({ setAlbum, albumId, coverSel, setCoverS
         });
         setCoverSel({ mode: "item", side, itemId: newItem.id });
         toast.success(i18n.t("coverPanel.toast.imageAdded"));
+        // The item placed (e.g. to make it a silhouette right away).
+        return newItem;
       }
     } catch (err) {
       toast.error(err?.response?.data?.detail || i18n.t("coverPanel.imageUploadFailed"));
     }
+    return null;
   };
 
   // "Silhouette": a cover photo made into its people's shape in one colour

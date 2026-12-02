@@ -29,7 +29,8 @@ const optionClass =
  * onPick(source): a File chosen on this device, or an image already stored
  * for the cover (see addCoverImage).
  */
-export default function CoverImagePicker({ albumId, onPick, onClose }) {
+// title / intro: another heading and a line under it (the "Silhouette" add).
+export default function CoverImagePicker({ albumId, onPick, onClose, title, intro }) {
   const { t } = useTranslation();
   const onPhone = useRef(isMobileDevice()).current;
   const fileInput = useRef(null);
@@ -67,7 +68,7 @@ export default function CoverImagePicker({ albumId, onPick, onClose }) {
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={t("coverPicker.title")}
+        aria-label={title || t("coverPicker.title")}
       >
         <button onClick={onClose} className="absolute top-3 right-3 text-[color:var(--muted)] hover:text-[color:var(--ink)]" aria-label={t("common.close")}>
           <X size={18} />
@@ -82,7 +83,8 @@ export default function CoverImagePicker({ albumId, onPick, onClose }) {
             <ArrowLeft size={14} /> {t("coverPicker.back")}
           </button>
         )}
-        <h3 className="font-serif-display text-2xl tracking-tight mb-5 pr-6">{t("coverPicker.title")}</h3>
+        <h3 className={`font-serif-display text-2xl tracking-tight pr-6 ${intro ? "mb-1" : "mb-5"}`}>{title || t("coverPicker.title")}</h3>
+        {intro && <p className="text-sm text-ink/70 mb-5">{intro}</p>}
 
         {view === "menu" && (
           <div className="flex flex-col gap-2.5">

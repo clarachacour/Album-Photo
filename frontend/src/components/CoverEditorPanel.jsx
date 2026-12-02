@@ -542,6 +542,15 @@ export function CoverEditorPanel({
               {textButtons && <AddButton icon={<Type size={14} />} label={t("coverPanel.text")} onClick={() => addCoverText(undefined, side)} tid="cover-add-text" />}
               <AddButton icon={<ImageIcon size={14} />} label={t("coverPanel.image")} onClick={() => setImagePicker({ replaceId: null })} tid="cover-add-image" />
               {addCoverDrawing && <AddButton icon={<Flower2 size={14} />} label={t("coverPanel.drawing")} onClick={() => setDrawingPicker(true)} tid="cover-add-drawing" />}
+              {makeCoverSilhouette && (
+                <AddButton
+                  icon={silhouetteBusy ? <Loader2 size={14} className="animate-spin" /> : <UserRound size={14} />}
+                  label={t("coverPanel.silhouette.make")}
+                  onClick={() => setImagePicker({ replaceId: null, silhouette: true })}
+                  disabled={silhouetteBusy}
+                  tid="cover-add-silhouette"
+                />
+              )}
             </>
           )}
           {textButtons && addSpineText && (
@@ -573,7 +582,16 @@ export function CoverEditorPanel({
       {imagePicker && (
         <CoverImagePicker
           albumId={album.id}
-          onPick={(source) => addCoverImage(source, imagePicker.replaceId, side)}
+          title={imagePicker.silhouette ? t("coverPanel.silhouette.addTitle") : undefined}
+          intro={imagePicker.silhouette ? t("coverPanel.silhouette.hint") : undefined}
+          onPick={async (source) => {
+            const wantSilhouette = imagePicker.silhouette;
+            if (wantSilhouette) setSilhouetteBusy(true);
+            const item = await addCoverImage(source, imagePicker.replaceId, side);
+            // "Silhouette" in Add: the photo is made into one at once.
+            if (wantSilhouette && item) await makeCoverSilhouette(item, cover.title_color || cover.text_color || DEFAULT_COVER.text_color, side);
+            if (wantSilhouette) setSilhouetteBusy(false);
+          }}
           onClose={() => setImagePicker(null)}
         />
       )}
