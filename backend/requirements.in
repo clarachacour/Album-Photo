@@ -27,3 +27,6 @@ pypdf>=4.0.0
 psutil>=6.0.0
 sentry-sdk>=2.0.0
 openpyxl>=3.1.0
+# Cutting people out of a cover photo ("Silhouette"): runs the IS-Net model
+# (see app/services/silhouette.py and the Dockerfile).
+onnxruntime>=1.20

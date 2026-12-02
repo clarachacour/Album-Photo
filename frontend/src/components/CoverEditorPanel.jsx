@@ -9,10 +9,13 @@ import { FontPicker } from "@/components/FontPicker";
 import CoverImagePicker from "@/components/CoverImagePicker";
 import CoverDrawingPicker from "@/components/CoverDrawingPicker";
 import { useFittedSize } from "@/lib/coverTextFit";
+import { isCoverPhotoItem } from "@/lib/printQuality";
 import {
   Bold,
   Image as ImageIcon,
   Flower2,
+  UserRound,
+  Loader2,
   Type,
   Trash2,
   X as XIcon,
@@ -56,6 +59,8 @@ export function CoverEditorPanel({
   updateCoverItem,
   addCoverImage,
   addCoverDrawing,
+  makeCoverSilhouette,
+  undoCoverSilhouette,
   removeCoverItem,
   updateAlbumTitle,
   addCoverText,
@@ -91,6 +96,9 @@ export function CoverEditorPanel({
   // { replaceId } — null adds a new image, an id replaces that one.
   const [imagePicker, setImagePicker] = useState(null);
   const [drawingPicker, setDrawingPicker] = useState(false);
+  // Silhouette being made (a few seconds), and the colour being picked.
+  const [silhouetteBusy, setSilhouetteBusy] = useState(false);
+  const silhouetteTimer = React.useRef(null);
 
   const zoneLabel = side === "back" ? t("coverPanel.back") : t("coverPanel.front");
 
@@ -455,6 +463,61 @@ export function CoverEditorPanel({
                 <ImageIcon size={14} />
                 <span className="text-xs font-semibold tracking-wider uppercase">{t("coverPanel.replaceImage")}</span>
               </button>
+            </div>
+          )}
+
+          {/* A photo made into a silhouette (its people in one colour), its
+              colour changed, or back to the photo. */}
+          {selectedItem.type === "image" && makeCoverSilhouette && selectedItem.silhouette && (
+            <div className="flex items-center gap-2" data-testid="cover-silhouette-controls">
+              <input
+                type="color"
+                value={selectedItem.silhouette.color || "#000000"}
+                onChange={(e) => {
+                  // Painted once the colour stops moving (each colour is a
+                  // new picture made on the server).
+                  const color = e.target.value;
+                  const item = selectedItem;
+                  clearTimeout(silhouetteTimer.current);
+                  silhouetteTimer.current = setTimeout(async () => {
+                    setSilhouetteBusy(true);
+                    await makeCoverSilhouette(item, color, side);
+                    setSilhouetteBusy(false);
+                  }, 350);
+                }}
+                className="w-9 h-8 border border-ink/20 cursor-pointer p-0 shrink-0"
+                title={t("coverPanel.silhouette.color")}
+                aria-label={t("coverPanel.silhouette.color")}
+                data-testid="cover-silhouette-color"
+              />
+              {silhouetteBusy && <Loader2 size={14} className="animate-spin text-[color:var(--muted)]" />}
+              <button
+                type="button"
+                onClick={() => undoCoverSilhouette(selectedItem, side)}
+                className="flex-1 inline-flex items-center justify-center gap-2 border border-ink/30 py-1.5 hover:border-[color:var(--ink)] transition-colors"
+                data-testid="cover-silhouette-undo"
+              >
+                <span className="text-xs font-semibold tracking-wider uppercase">{t("coverPanel.silhouette.undo")}</span>
+              </button>
+            </div>
+          )}
+          {selectedItem.type === "image" && makeCoverSilhouette && !selectedItem.silhouette && isCoverPhotoItem(selectedItem) && selectedItem.storage_path && (
+            <div>
+              <button
+                type="button"
+                disabled={silhouetteBusy}
+                onClick={async () => {
+                  setSilhouetteBusy(true);
+                  await makeCoverSilhouette(selectedItem, cover.title_color || cover.text_color || DEFAULT_COVER.text_color, side);
+                  setSilhouetteBusy(false);
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 border border-ink/30 py-1.5 hover:border-[color:var(--ink)] transition-colors disabled:opacity-60"
+                data-testid="cover-silhouette-make"
+              >
+                {silhouetteBusy ? <Loader2 size={14} className="animate-spin" /> : <UserRound size={14} />}
+                <span className="text-xs font-semibold tracking-wider uppercase">{silhouetteBusy ? t("coverPanel.silhouette.making") : t("coverPanel.silhouette.make")}</span>
+              </button>
+              <p className="text-[11px] text-[color:var(--muted)] mt-1.5 leading-snug">{t("coverPanel.silhouette.hint")}</p>
             </div>
           )}
 

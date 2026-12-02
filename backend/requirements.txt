@@ -45,6 +45,8 @@ et-xmlfile==2.0.0
     # via openpyxl
 fastapi==0.141.1
     # via -r requirements.in
+flatbuffers==25.12.19
+    # via onnxruntime
 google-auth==2.58.0
     # via -r requirements.in
 greenlet==3.5.6
@@ -68,10 +70,14 @@ numpy==2.4.6
     # via
     #   -r requirements.in
     #   opencv-python-headless
+onnxruntime==1.32.0
+    # via -r requirements.in
 opencv-python-headless==5.0.0.93
     # via -r requirements.in
 openpyxl==3.1.5
     # via -r requirements.in
+packaging==26.4
+    # via onnxruntime
 pillow==12.3.0
     # via
     #   -r requirements.in
@@ -81,6 +87,8 @@ pillow-heif==1.8.0
     # via -r requirements.in
 playwright==1.63.0
     # via -r requirements.in
+protobuf==7.36.2
+    # via onnxruntime
 psutil==7.2.2
     # via -r requirements.in
 pyasn1==0.6.4

@@ -151,7 +151,7 @@ export default function CreateAlbum() {
   useDeselectOutside(step === 1 && !!coverSel, clearCoverSel);
 
   const template = getTemplate();
-  const { updateCover, updateCoverTitle, updateAlbumTitle, updateCoverItem, addCoverText, addSpineText, addCoverShape, addCoverImage, addCoverDrawing, removeCoverItem, clearSpineZone } =
+  const { updateCover, updateCoverTitle, updateAlbumTitle, updateCoverItem, addCoverText, addSpineText, addCoverShape, addCoverImage, addCoverDrawing, makeCoverSilhouette, undoCoverSilhouette, removeCoverItem, clearSpineZone } =
     makeCoverEditingActions({ setAlbum, albumId: album?.id, coverSel, setCoverSel });
 
   // Same clipboard used by AlbumEditor.jsx's cover editing (Ctrl+C/Ctrl+V
@@ -395,6 +395,8 @@ export default function CreateAlbum() {
             addCoverShape={addCoverShape}
             addCoverImage={addCoverImage}
             addCoverDrawing={addCoverDrawing}
+            makeCoverSilhouette={makeCoverSilhouette}
+            undoCoverSilhouette={undoCoverSilhouette}
             removeCoverItem={removeCoverItem}
             history={albumHistory}
           />
@@ -612,6 +614,8 @@ function StepEdit({
   addCoverShape,
   addCoverImage,
   addCoverDrawing,
+  makeCoverSilhouette,
+  undoCoverSilhouette,
   removeCoverItem,
   history,
 }) {
@@ -713,6 +717,8 @@ function StepEdit({
               addCoverShape={addCoverShape}
               addCoverImage={addCoverImage}
               addCoverDrawing={addCoverDrawing}
+              makeCoverSilhouette={makeCoverSilhouette}
+              undoCoverSilhouette={undoCoverSilhouette}
               removeCoverItem={removeCoverItem}
               updateAlbumTitle={updateAlbumTitle}
               addSpineText={addSpineText}

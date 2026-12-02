@@ -11,11 +11,12 @@ from app.core.auth import album_scope, decode_token_for_album, get_current_user,
 from app.core.executors import run_blocking
 from app.db import db
 from app.services.albums import reject_if_ordered
-from app.schemas import GooglePhotosImportInput
+from app.schemas import CoverSilhouetteInput, GooglePhotosImportInput
 from app.services.cover_assets import store_cover_asset
 from app.services.google_photos import download_google_item
 from app.services.photos import ALLOWED_MIME, cover_asset_medium, store_image_with_thumbnail
-from app.services.storage import get_object
+from app.services import silhouette
+from app.services.storage import get_object, put_object
 
 router = APIRouter()
 
@@ -108,6 +109,41 @@ async def cover_asset_from_google_photos(album_id: str, data: GooglePhotosImport
     album = await _cover_album(album_id, user)
     filename, content_type, content = await download_google_item(data.items, data.access_token)
     return await store_cover_asset(album, filename, content_type, content)
+
+@router.post("/albums/{album_id}/cover-silhouette")
+async def cover_silhouette(album_id: str, data: CoverSilhouetteInput, user: dict = Depends(get_current_user)):
+    """A cover photo made into a silhouette: its people cut out and drawn in
+    one colour, on nothing (see services/silhouette.py). The cut-out is
+    made once per photo; each colour is painted through it."""
+    album = await _cover_album(album_id, user)
+    folder = f"{APP_NAME}/users/{album['user_id']}/albums/{album_id}/cover-assets/"
+    source = data.storage_path
+    if ".." in source or not source.startswith(folder) or "_sil_" in source or source.endswith("_mask.png"):
+        raise HTTPException(status_code=400, detail="Not a photo of this cover")
+    color = silhouette.hex_color(data.color)
+    if not color:
+        raise HTTPException(status_code=400, detail="Not a colour")
+    if not silhouette.available():
+        raise HTTPException(status_code=503, detail="Silhouettes aren't available right now — please try again later")
+    base = source.rsplit(".", 1)[0]
+    mask_path = f"{base}_mask.png"
+    try:
+        mask_png, _ = await run_blocking(get_object, mask_path)
+    except Exception:
+        try:
+            photo, _ = await run_blocking(get_object, source)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Photo not found")
+        loop = asyncio.get_event_loop()
+        mask_png = await loop.run_in_executor(None, silhouette.make_mask, photo)
+        await run_blocking(put_object, mask_path, mask_png, "image/png")
+    painted = await asyncio.get_event_loop().run_in_executor(None, silhouette.paint, mask_png, color)
+    if not painted:
+        raise HTTPException(status_code=422, detail="No one was found in this photo")
+    png, width, height = painted
+    path = f"{base}_sil_{color[1:]}.png"
+    await run_blocking(put_object, path, png, "image/png")
+    return {"storage_path": path, "photo_width": width, "photo_height": height, "color": color}
 
 @router.get("/cover-assets/image")
 async def get_cover_asset_image(path: str = Query(...), auth: str = Query(None), authorization: str = Header(None), variant: str = Query("thumb")):

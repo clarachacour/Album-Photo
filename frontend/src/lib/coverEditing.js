@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { DEFAULT_TITLE_BOX, NEW_ITEM_BOX } from "@/lib/coverDefaults";
 import i18n from "@/lib/i18n";
 import { drawingBox } from "@/lib/coverDrawings";
-import { pageAspect } from "@/lib/photoFit";
+import { fitBoxToAspect, pageAspect } from "@/lib/photoFit";
 
 export function cryptoRandom() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
@@ -309,6 +309,59 @@ export function makeCoverEditingActions({ setAlbum, albumId, coverSel, setCoverS
     }
   };
 
+  // "Silhouette": a cover photo made into its people's shape in one colour
+  // (see cover_silhouette on the server). The photo's own fields are kept in
+  // item.silhouette.source, to change the colour or go back to the photo.
+  const SOURCE_FIELDS = ["image_url", "storage_path", "asset", "is_photo", "photo_aspect", "photo_width", "photo_height", "brightness", "scale", "rotation", "quarter_fit", "focal_x", "focal_y", "frame_rotation", "x", "y", "w", "h"];
+  const makeCoverSilhouette = async (item, color, side = coverSel?.side || "front") => {
+    if (!item || !albumId) return false;
+    const source = item.silhouette?.source || Object.fromEntries(SOURCE_FIELDS.filter((k) => item[k] !== undefined).map((k) => [k, item[k]]));
+    if (!source.storage_path) return false;
+    try {
+      const { data } = await api.post(`/albums/${albumId}/cover-silhouette`, { storage_path: source.storage_path, color });
+      const key = side === "back" ? "back_extra_items" : "extra_items";
+      setAlbum((prev) => {
+        const cover = prev.cover || {};
+        const items = (cover[key] || []).map((it) => {
+          if (it.id !== item.id) return it;
+          const aspect = data.photo_width / data.photo_height;
+          // First time: the frame takes the silhouette's shape, inside where
+          // the photo was. A new colour keeps the frame as it is now.
+          const box = it.silhouette ? {} : fitBoxToAspect({ x: it.x, y: it.y, w: it.w, h: it.h }, aspect, prev.orientation);
+          return {
+            ...it,
+            ...box,
+            image_url: coverAssetUrl(data.storage_path, "original"),
+            storage_path: data.storage_path,
+            asset: "silhouette",
+            is_photo: false,
+            photo_width: data.photo_width,
+            photo_height: data.photo_height,
+            photo_aspect: aspect,
+            brightness: null,
+            scale: 1,
+            rotation: 0,
+            quarter_fit: false,
+            focal_x: 0.5,
+            focal_y: 0.5,
+            silhouette: { color: data.color, source },
+          };
+        });
+        return { ...prev, cover: { ...cover, [key]: items } };
+      });
+      return true;
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || i18n.t("coverPanel.silhouette.failed"));
+      return false;
+    }
+  };
+
+  // Back to the photo as it was before the silhouette.
+  const undoCoverSilhouette = (item, side = coverSel?.side || "front") => {
+    if (!item?.silhouette?.source) return;
+    updateCoverItem(item.id, { ...item.silhouette.source, silhouette: null }, side);
+  };
+
   // A drawing from the bank (COVER_DRAWINGS), centred on the cover.
   const addCoverDrawing = (drawing, side = coverSel?.side || "front") => {
     const key = side === "back" ? "back_extra_items" : "extra_items";
@@ -379,5 +432,5 @@ export function makeCoverEditingActions({ setAlbum, albumId, coverSel, setCoverS
     setCoverSel(null);
   };
 
-  return { updateCover, updateCoverTitle, updateAlbumTitle, updateCoverItem, duplicateCoverItem, reorderCoverItem, addCoverText, addSpineText, addCoverShape, addCoverImage, addCoverDrawing, removeCoverItem, clearSpineZone };
+  return { updateCover, updateCoverTitle, updateAlbumTitle, updateCoverItem, duplicateCoverItem, reorderCoverItem, addCoverText, addSpineText, addCoverShape, addCoverImage, addCoverDrawing, makeCoverSilhouette, undoCoverSilhouette, removeCoverItem, clearSpineZone };
 }

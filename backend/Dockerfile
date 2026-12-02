@@ -34,6 +34,17 @@ h = hashlib.sha256(data).hexdigest(); \
 assert h == '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4', f'checksum mismatch: {h}'; \
 open('/app/face_detection_yunet.onnx', 'wb').write(data)"
 
+# Silhouette model (IS-Net "dis general use", ~170MB, Apache 2.0): cuts the
+# people out of a cover photo for the "Silhouette" button — run here, the
+# photo never leaves the server (see app/services/silhouette.py). From the
+# rembg project's release; sha256sum below pins the exact file.
+RUN python3 -c "\
+import urllib.request, hashlib; \
+data = urllib.request.urlopen('https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx').read(); \
+h = hashlib.sha256(data).hexdigest(); \
+assert h == '60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a', f'checksum mismatch: {h}'; \
+open('/app/isnet-general-use.onnx', 'wb').write(data)"
+
 COPY . .
 
 # Run as an unprivileged user, not root: if the app were ever compromised,

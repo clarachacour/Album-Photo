@@ -1085,6 +1085,14 @@
     "drawings": {
       "title": "Add an icon",
       "intro": "Click an icon to put it on the cover: you can then move it and resize it."
+    },
+    "silhouette": {
+      "make": "Silhouette",
+      "making": "Making the silhouette…",
+      "hint": "Turns the photo into a shadow in one colour. Works best with people seen in full, on a simple background.",
+      "color": "Silhouette colour",
+      "undo": "Back to the photo",
+      "failed": "The silhouette couldn't be made. Please try again."
     }
   },
   "checkout": {

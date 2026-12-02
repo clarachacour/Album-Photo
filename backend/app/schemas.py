@@ -224,6 +224,10 @@ class MobileUploadSessionOut(BaseModel):
 class MobileUploadStatusInput(BaseModel):
     uploading: bool
 
+class CoverSilhouetteInput(BaseModel):
+    storage_path: str = Field(max_length=400)  # the cover photo (a cover asset)
+    color: str = Field(max_length=9)
+
 class MobileUploadSessionInput(BaseModel):
     # "cover": the phone sends one image for the cover, not photos for the album.
     purpose: Literal["photos", "cover"] = "photos"

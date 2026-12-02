@@ -1085,6 +1085,14 @@
     "drawings": {
       "title": "Ajouter une icône",
       "intro": "Cliquez sur une icône pour la poser sur la couverture : vous pourrez ensuite la déplacer et l'agrandir."
+    },
+    "silhouette": {
+      "make": "Silhouette",
+      "making": "Silhouette en cours…",
+      "hint": "Transforme la photo en ombre d'une seule couleur. Marche mieux avec des personnes en entier, sur un fond simple.",
+      "color": "Couleur de la silhouette",
+      "undo": "Revenir à la photo",
+      "failed": "La silhouette n'a pas pu être faite. Réessayez."
     }
   },
   "checkout": {

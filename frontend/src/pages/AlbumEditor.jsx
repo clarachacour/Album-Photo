@@ -427,7 +427,7 @@ export default function AlbumEditor() {
     setSelected((prev) => (prev && prev.item?.id === itemId ? { ...prev, item: { ...prev.item, ...patch } } : prev));
   };
 
-  const { updateCover, updateCoverTitle, updateAlbumTitle, updateCoverItem, duplicateCoverItem, reorderCoverItem, addCoverText, addSpineText, addCoverShape, addCoverImage, addCoverDrawing, removeCoverItem, clearSpineZone } =
+  const { updateCover, updateCoverTitle, updateAlbumTitle, updateCoverItem, duplicateCoverItem, reorderCoverItem, addCoverText, addSpineText, addCoverShape, addCoverImage, addCoverDrawing, makeCoverSilhouette, undoCoverSilhouette, removeCoverItem, clearSpineZone } =
     makeCoverEditingActions({ setAlbum, albumId: id, coverSel, setCoverSel });
 
   const deleteItemById = (pageIdx, itemId) => {
@@ -1436,6 +1436,8 @@ export default function AlbumEditor() {
                 addCoverShape={addCoverShape}
                 addCoverImage={addCoverImage}
                 addCoverDrawing={addCoverDrawing}
+                makeCoverSilhouette={makeCoverSilhouette}
+                undoCoverSilhouette={undoCoverSilhouette}
                 removeCoverItem={removeCoverItem}
                 updateAlbumTitle={updateAlbumTitle}
                 addSpineText={addSpineText}
