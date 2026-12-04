@@ -136,6 +136,32 @@ def store_image_with_thumbnail(path: str, data: bytes, content_type: str):
 # actually scrolling to.
 MEDIUM_MAX_DIMENSION_PX = 1200
 
+def image_is_complete(data: bytes) -> bool:
+    """Whether the whole picture can be read: a photo cut short on the way
+    (a connection dropped mid-file, a phone photo not fully downloaded from
+    iCloud) is otherwise stored as is, then fails each time it's resized.
+    Read at a small size (JPEG draft): the whole file is still checked."""
+    try:
+        with Image.open(BytesIO(data)) as img:
+            img.draft("RGB", (256, 256))
+            img.load()
+        return True
+    except Exception:
+        return False
+
+
+def _open_damaged(data: bytes):
+    """A JPEG stored before image_is_complete existed, cut short: closed with
+    the JPEG end marker it's missing, the part that arrived reads (the rest
+    is grey), so it shows instead of failing at each view. None when even
+    that fails."""
+    try:
+        with Image.open(BytesIO(data + b"\xff\xd9")) as img:
+            return img.convert("RGB") if img.mode not in ("RGB", "L") else img.copy()
+    except Exception:
+        return None
+
+
 def generate_medium_variant(photo: dict):
     """Resizes a photo's already-stored print-quality version down to the
     flipbook-viewing size, uploads it to R2 alongside the original and
@@ -145,12 +171,24 @@ def generate_medium_variant(photo: dict):
     erroring the whole page."""
     try:
         data, _ = get_object(photo["storage_path"])
+    except Exception as e:
+        logger.error(f"Impossible de générer la variante 'medium' pour la photo {photo.get('id')}: {e}")
+        return None, None
+    try:
         with Image.open(BytesIO(data)) as img:
             img = img.convert("RGB") if img.mode not in ("RGB", "L") else img.copy()
-            img.thumbnail((MEDIUM_MAX_DIMENSION_PX, MEDIUM_MAX_DIMENSION_PX), Image.LANCZOS)
-            buf = BytesIO()
-            img.save(buf, format="JPEG", quality=88)
-            medium_bytes = buf.getvalue()
+    except Exception as e:
+        img = _open_damaged(data)
+        if img is None:
+            logger.error(f"Impossible de générer la variante 'medium' pour la photo {photo.get('id')}: {e}")
+            return None, None
+        # Kept (made once, cached like any other): not reported again.
+        logger.warning(f"Photo {photo.get('id')} endommagée ({e}) : la partie lisible est affichée")
+    try:
+        img.thumbnail((MEDIUM_MAX_DIMENSION_PX, MEDIUM_MAX_DIMENSION_PX), Image.LANCZOS)
+        buf = BytesIO()
+        img.save(buf, format="JPEG", quality=88)
+        medium_bytes = buf.getvalue()
         medium_path = photo["storage_path"].rsplit(".", 1)[0] + "_medium.jpg"
         put_object(medium_path, medium_bytes, "image/jpeg")
         return medium_path, medium_bytes
@@ -438,6 +476,11 @@ async def store_new_photo(album_id: str, user_id: str, filename: str, content_ty
         return None
     if len(data) == 0:
         logger.warning(f"Photo '{filename}' ignorée : fichier vide")
+        return None
+    # Cut short or unreadable: not stored (counted as unreadable for the
+    # person, who can send it again) rather than kept broken.
+    if not await asyncio.get_event_loop().run_in_executor(photo_processing_executor, image_is_complete, data):
+        logger.warning(f"Photo '{filename}' ignorée : fichier incomplet ou illisible ({len(data)} octets)")
         return None
     # The same file already in this album: a batch sent again after a
     # dropped connection (the first try got through but its answer was
