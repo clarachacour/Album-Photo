@@ -10,7 +10,8 @@ import { DraggableItem } from "@/components/book/DraggableItem";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { REFERENCE_PAGE_PX } from "@/components/book/textMeasure";
 import { FramedPhoto } from "@/components/book/FramedPhoto";
-import { cropPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { canCrop, cropPatch, cropRegionPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, visibleRegion, wholePhotoFields } from "@/lib/photoFit";
+import CropPhotoModal from "@/components/editor/CropPhotoModal";
 
 /**
  * AlbumPage renders one printable page with draggable + resizable items.
@@ -67,6 +68,8 @@ export function AlbumPage({
   const items = page?.items || [];
   const [draggingId, setDraggingId] = useState(null);
   const [textEditId, setTextEditId] = useState(null);
+  // The photo frame whose "Crop" window is open.
+  const [cropId, setCropId] = useState(null);
   // Proportions read from loaded images, for photos placed before they were
   // stored on the page item (see FramedPhoto).
   const [loadedAspects, setLoadedAspects] = useState({});
@@ -302,6 +305,7 @@ export function AlbumPage({
                   onDuplicate={onDuplicateItem ? () => onDuplicateItem(item.id) : undefined}
                   onEdit={() => onEnterCrop && onEnterCrop(item.id)}
                   onTurn={() => onUpdateItem && onUpdateItem(item.id, quarterTurnPatch(item, orientation))}
+                  onCrop={canCrop(item) && photoAspect ? () => setCropId(item.id) : undefined}
                   onSwap={() => onSwapAction && onSwapAction(pageIndex, isSwapSource ? null : item.id)}
                   isSwapping={isSwapSource}
                   onBringForward={() => onReorderLayer && onReorderLayer(item.id, "forward")}
@@ -335,6 +339,20 @@ export function AlbumPage({
                   onSendBackward={() => onReorderLayer && onReorderLayer(item.id, "backward")}
                   onDelete={() => onDeleteItem && onDeleteItem(item.id)}
                   emptyFrame
+                />
+              )}
+              {cropId === item.id && photoAspect && (
+                <CropPhotoModal
+                  src={photoImageUrl(item.photo_id, "medium")}
+                  aspect={photoAspect}
+                  rotation={rotation}
+                  quarterFit={!!item.quarter_fit}
+                  initial={visibleRegion(item, orientation, photoAspect)}
+                  onClose={() => setCropId(null)}
+                  onApply={(region) => {
+                    onUpdateItem && onUpdateItem(item.id, { ...cropRegionPatch(item, region, orientation, photoAspect), photo_aspect: photoAspect });
+                    setCropId(null);
+                  }}
                 />
               )}
               {inCrop && !isEmpty && (

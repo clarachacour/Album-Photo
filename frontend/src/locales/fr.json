@@ -677,7 +677,8 @@
       "text": "Texte",
       "addPage": "+ Page",
       "deletePage": "Suppr. page",
-      "turn": "Tourner"
+      "turn": "Tourner",
+      "crop": "Recadrer"
     },
     "clickToSwap": "Cliquez sur une autre photo pour l'échanger, ou sur un endroit vide d'une page pour l'y déplacer (Échap pour annuler)",
     "swapWithAnother": "Échanger ou déplacer la photo",
@@ -697,7 +698,8 @@
       "light": "Éclaircir un peu",
       "strong": "Éclaircir beaucoup"
     },
-    "turnQuarter": "Tourner d'un quart de tour (le cadre et la photo ensemble)"
+    "turnQuarter": "Tourner d'un quart de tour (le cadre et la photo ensemble)",
+    "crop": "Recadrer : choisir la partie de la photo à garder"
   },
   "albumPage": {
     "sameSize": {
@@ -1574,5 +1576,11 @@
     "phoneInstructions": "Scannez le code avec l'appareil photo de votre téléphone, puis choisissez une photo : elle apparaîtra ici sur la couverture.",
     "phoneWaiting": "En attente de la photo du téléphone… Ce lien reste actif pendant 1 heure.",
     "phoneSending": "La photo arrive…"
+  },
+  "cropModal": {
+    "hint": "Tirez les coins ou les bords pour choisir la partie à garder, ou déplacez le cadre.",
+    "ok": "OK",
+    "cancel": "Annuler",
+    "whole": "Photo entière"
   }
 }

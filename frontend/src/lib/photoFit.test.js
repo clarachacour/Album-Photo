@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, coverSize, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { clampZoom, coverSize, cropRegionPatch, visibleRegion, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 
 const realAspect = (box, orientation) => (box.w / box.h) * pageAspect(orientation);
 
@@ -40,9 +40,9 @@ describe("zoom", () => {
     expect(minZoom(1.5, 1.5)).toBeCloseTo(1);
   });
 
-  it("clamps between whole photo and 2.5x", () => {
+  it("clamps between whole photo and the maximum zoom (5x)", () => {
     expect(clampZoom(0.1, 1, 2)).toBeCloseTo(0.5);
-    expect(clampZoom(9, 1, 2)).toBe(2.5);
+    expect(clampZoom(9, 1, 2)).toBe(5);
     expect(clampZoom(undefined, 1, 2)).toBe(1);
   });
 
@@ -159,5 +159,38 @@ describe("Turn button (quarterTurnPatch)", () => {
     expect(p.x).toBeGreaterThanOrEqual(0);
     expect(p.x + p.w).toBeLessThanOrEqual(1 + 1e-9);
     expect(p.y + p.h).toBeLessThanOrEqual(1 + 1e-9);
+  });
+});
+
+describe("Crop window (cropRegionPatch, visibleRegion)", () => {
+  const photo = { width: 1500, height: 1000 };
+  it("the frame then shows exactly the part chosen, in its shape", () => {
+    const item = { x: 0.1, y: 0.1, w: 0.4, h: 0.3, scale: 1, focal_x: 0.5, focal_y: 0.5, photo_aspect: 1.5 };
+    const region = { x0: 0.2, y0: 0.1, x1: 0.6, y1: 0.7 };
+    const p = cropRegionPatch(item, region, "portrait", 1.5);
+    const cropped = { ...item, ...p };
+    // The frame's shape is the part's shape.
+    expect((p.w / p.h) * pageAspect("portrait")).toBeCloseTo((1.5 * 0.4) / 0.6, 6);
+    const seen = visibleRegion(cropped, "portrait", 1.5);
+    for (const k of ["x0", "y0", "x1", "y1"]) expect(seen[k]).toBeCloseTo(region[k], 6);
+    // About the same size on the page, around the same centre.
+    expect(p.x + p.w / 2).toBeCloseTo(item.x + item.w / 2, 6);
+    expect(p.w * p.h).toBeCloseTo(item.w * item.h, 6);
+    expect(isCropped(cropped, photo, "portrait")).toBe(true);
+  });
+
+  it("the whole photo: nothing cut, the photo's own shape", () => {
+    const item = { x: 0.1, y: 0.1, w: 0.4, h: 0.3, scale: 1.4, focal_x: 0.2, focal_y: 0.8, photo_aspect: 1.5 };
+    const p = cropRegionPatch(item, { x0: 0, y0: 0, x1: 1, y1: 1 }, "portrait", 1.5);
+    expect(p.scale).toBeCloseTo(1, 6);
+    expect(isCropped({ ...item, ...p }, photo, "portrait")).toBe(false);
+  });
+
+  it("a photo on its side is cropped as it's seen", () => {
+    const item = { x: 0.1, y: 0.1, w: 0.3, h: 0.4, rotation: 90, quarter_fit: true, scale: 1, photo_aspect: 1.5 };
+    const region = { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.6 };
+    const p = cropRegionPatch(item, region, "portrait", 1.5);
+    const seen = visibleRegion({ ...item, ...p }, "portrait", 1.5);
+    for (const k of ["x0", "y0", "x1", "y1"]) expect(seen[k]).toBeCloseTo(region[k], 6);
   });
 });

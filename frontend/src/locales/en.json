@@ -677,7 +677,8 @@
       "text": "Text",
       "addPage": "+ Page",
       "deletePage": "Delete page",
-      "turn": "Turn"
+      "turn": "Turn",
+      "crop": "Crop"
     },
     "clickToSwap": "Click another photo to swap, or an empty spot on any page to move it there (Esc to cancel)",
     "swapWithAnother": "Swap or move this photo",
@@ -697,7 +698,8 @@
       "light": "Brighten a little",
       "strong": "Brighten a lot"
     },
-    "turnQuarter": "Turn a quarter turn (frame and photo together)"
+    "turnQuarter": "Turn a quarter turn (frame and photo together)",
+    "crop": "Crop: choose the part of the photo to keep"
   },
   "albumPage": {
     "sameSize": {
@@ -1574,5 +1576,11 @@
     "phoneInstructions": "Scan the code with your phone's camera, then choose a photo: it will appear here on the cover.",
     "phoneWaiting": "Waiting for the photo from your phone… This link stays active for 1 hour.",
     "phoneSending": "The photo is on its way…"
+  },
+  "cropModal": {
+    "hint": "Drag the corners or edges to choose the part to keep, or move the frame.",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "whole": "Whole photo"
   }
 }

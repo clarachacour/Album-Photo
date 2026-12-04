@@ -6,7 +6,10 @@ import { MAX_CROP } from "@/lib/layoutPatterns";
 
 // A4 / A5 share the ISO 216 ratio: only the orientation matters.
 export const PAGE_ASPECT_WH = { portrait: 0.7071, landscape: 1.4142 };
-export const MAX_ZOOM = 2.5;
+// Up to 5×: a photo cropped to a small part of it (the "Crop" window) is
+// shown that much enlarged (the print resolution warning says when it's
+// too much).
+export const MAX_ZOOM = 5;
 
 export function pageAspect(orientation) {
   return PAGE_ASPECT_WH[orientation] || PAGE_ASPECT_WH.portrait;
@@ -249,5 +252,65 @@ export function quarterTurnPatch(item, orientation) {
     rotation,
     quarter_fit: true,
     ...(fresh ? { scale: 1, focal_x: 0.5, focal_y: 0.5 } : { focal_x: 1 - fy, focal_y: fx }),
+  };
+}
+
+/** Whether the "Crop" window can be used on this frame (a photo turned by
+ * another angle than a quarter turn the old way can't). */
+export function canCrop(item) {
+  return !item.rotation || !!item.quarter_fit;
+}
+
+/**
+ * The part of the photo a frame shows, as shares of the photo (as seen,
+ * turned when it's on its side): { x0, y0, x1, y1 } between 0 and 1.
+ */
+export function visibleRegion(item, orientation, rawAspect) {
+  const aspect = shownAspect(item, rawAspect);
+  const frameAspect = (item.w / item.h) * pageAspect(orientation);
+  if (!aspect || !frameAspect) return { x0: 0, y0: 0, x1: 1, y1: 1 };
+  const r = photoRect(frameAspect, aspect, clampZoom(item.scale ?? 1, frameAspect, aspect), item.focal_x ?? 0.5, item.focal_y ?? 0.5);
+  const clip = (v) => Math.min(1, Math.max(0, v));
+  return { x0: clip(-r.left / r.w), y0: clip(-r.top / r.h), x1: clip((1 - r.left) / r.w), y1: clip((1 - r.top) / r.h) };
+}
+
+/** The smallest part of a photo the "Crop" window keeps, per side (its
+ * longer side at least 1/MAX_ZOOM of the photo's). */
+export const MIN_CROP = 0.05;
+
+/**
+ * "Crop": the frame shows exactly `region` of its photo (shares of the
+ * photo, see visibleRegion) and takes its shape — about the same size on
+ * the page, around the same centre, kept inside the page.
+ */
+export function cropRegionPatch(item, region, orientation, rawAspect) {
+  const aspect = shownAspect(item, rawAspect);
+  const pa = pageAspect(orientation);
+  const du = Math.max(MIN_CROP, region.x1 - region.x0);
+  const dv = Math.max(MIN_CROP, region.y1 - region.y0);
+  const frameAspect = (aspect * du) / dv;
+  // Same area on the page as the frame had, around its centre.
+  const area = item.w * pa * item.h;
+  let h = Math.sqrt(area / frameAspect);
+  let w = (frameAspect * h) / pa;
+  const k = Math.min(1, 1 / w, 1 / h);
+  w *= k;
+  h *= k;
+  const cx = item.x + item.w / 2;
+  const cy = item.y + item.h / 2;
+  const x = Math.min(Math.max(cx - w / 2, 0), 1 - w);
+  const y = Math.min(Math.max(cy - h / 2, 0), 1 - h);
+  // The photo's size in the frame that makes `region` fill it exactly.
+  const zoom = Math.min(MAX_ZOOM, 1 / Math.max(du, dv));
+  const c = coverSize(frameAspect, aspect);
+  const W = c.w * zoom;
+  const H = c.h * zoom;
+  const focal = (start, size) => (Math.abs(1 - size) < 1e-9 ? 0.5 : Math.min(1, Math.max(0, (-start * size) / (1 - size))));
+  return {
+    x, y, w, h,
+    slot: { x, y, w, h },
+    scale: zoom,
+    focal_x: focal(region.x0, W),
+    focal_y: focal(region.y0, H),
   };
 }

@@ -5,7 +5,8 @@ import { PhotoFrameToolbar, PhotoEditToolbar, PhotoPanOverlay } from "@/componen
 import { DraggableItem } from "@/components/book/DraggableItem";
 import { FramedPhoto } from "@/components/book/FramedPhoto";
 import { coverItemImageSrc } from "@/lib/api";
-import { cropPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { canCrop, cropPatch, cropRegionPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, visibleRegion, wholePhotoFields } from "@/lib/photoFit";
+import CropPhotoModal from "@/components/editor/CropPhotoModal";
 import { coverPhotoWarnings, isCoverPhotoItem } from "@/lib/printQuality";
 import { useNaturalSize } from "@/lib/useNaturalSize";
 
@@ -51,6 +52,7 @@ export function CoverPhotoItem({
   // Pan/zoom/rotate mode: local UI state only, like the interior's cropMode.
   const [inCropState, setInCrop] = useState(false);
   const [loadedAspect, setLoadedAspect] = useState(null);
+  const [cropOpen, setCropOpen] = useState(false);
   const isEmpty = !item.image_url;
   const inCrop = inCropState && selected && !isEmpty;
   const rotation = item.rotation || 0;
@@ -135,6 +137,7 @@ export function CoverPhotoItem({
           onDuplicate={onDuplicate}
           onEdit={() => setInCrop(true)}
           onTurn={() => update(quarterTurnPatch({ ...item, scale }, orientation))}
+          onCrop={canCrop(item) && photoAspect ? () => setCropOpen(true) : undefined}
           hideSwap
           hideReorder={!onReorder}
           onBringForward={() => onReorder && onReorder("forward")}
@@ -142,6 +145,20 @@ export function CoverPhotoItem({
           // The frame goes, as inside the album (only emptied without onDelete).
           onDelete={onDelete || (() => update({ image_url: null, storage_path: null, asset: null, photo_aspect: null, scale: 1, rotation: 0, frame_rotation: 0, focal_x: 0.5, focal_y: 0.5 }))}
           onShowWhole={isCropped(withAspect, null, orientation) ? () => update(wholePhotoFields(withAspect, null, orientation)) : undefined}
+        />
+      )}
+      {cropOpen && photoAspect && (
+        <CropPhotoModal
+          src={coverItemImageSrc(item, "medium")}
+          aspect={photoAspect}
+          rotation={rotation}
+          quarterFit={!!item.quarter_fit}
+          initial={visibleRegion({ ...item, scale }, orientation, photoAspect)}
+          onClose={() => setCropOpen(false)}
+          onApply={(region) => {
+            update({ ...cropRegionPatch({ ...item, scale }, region, orientation, photoAspect), photo_aspect: photoAspect });
+            setCropOpen(false);
+          }}
         />
       )}
       {inCrop && (
