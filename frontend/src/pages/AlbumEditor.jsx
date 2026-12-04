@@ -23,7 +23,7 @@ import { spreadNumberToPageCount, viewForPage } from "@/components/editor/spread
 import PageOverview from "@/components/editor/PageOverview";
 import { cryptoRandom } from "@/lib/cryptoRandom";
 import { MAX_ALBUM_PAGES } from "@/lib/pricing";
-import { fitItemToPhoto } from "@/lib/photoFit";
+import { fitCroppedToSlot, fitItemToPhoto, photoAspectOf } from "@/lib/photoFit";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useGuidedTour, TourHelpButton } from "@/components/tour/GuidedTour";
 import { editableContent, useAlbumSaving } from "@/hooks/useAlbumSaving";
@@ -462,6 +462,7 @@ export default function AlbumEditor() {
         focal_y: other.focal_y,
         scale: other.scale,
         rotation: other.rotation,
+        crop: !!other.crop,
       });
       if (srcPageIdx === tgtPageIdx) {
         newPages[srcPageIdx] = {
@@ -729,6 +730,9 @@ export default function AlbumEditor() {
         const existing = existingPhotos[i];
         if (existing) {
           const photo = prev.photos?.find((p) => p.id === existing.photo_id);
+          // Cropped by hand: the part chosen stays (see fitCroppedToSlot).
+          const aspect = photoAspectOf(photo) || existing.photo_aspect;
+          if (existing.crop && aspect) return { ...existing, ...fitCroppedToSlot(existing, slot, prev.orientation, aspect) };
           return { ...existing, ...fitItemToPhoto({ ...existing, slot }, photo, prev.orientation) };
         }
         return {
@@ -800,6 +804,7 @@ export default function AlbumEditor() {
                 focal_x: photo?.ai_focal_x ?? 0.5,
                 focal_y: photo?.ai_focal_y ?? 0.5,
                 scale: 1,
+                crop: false,
               }
             : it
         ),

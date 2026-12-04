@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, coverSize, cropRegionPatch, visibleRegion, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { clampZoom, coverSize, cropRegionPatch, fitCroppedToSlot, visibleRegion, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 
 const realAspect = (box, orientation) => (box.w / box.h) * pageAspect(orientation);
 
@@ -192,5 +192,45 @@ describe("Crop window (cropRegionPatch, visibleRegion)", () => {
     const p = cropRegionPatch(item, region, "portrait", 1.5);
     const seen = visibleRegion({ ...item, ...p }, "portrait", 1.5);
     for (const k of ["x0", "y0", "x1", "y1"]) expect(seen[k]).toBeCloseTo(region[k], 6);
+  });
+});
+
+describe("a layout keeps a hand crop (fitCroppedToSlot)", () => {
+  it("the part chosen is still what the frame shows in its new slot", () => {
+    const item = { x: 0.1, y: 0.1, w: 0.4, h: 0.3, scale: 1, focal_x: 0.5, focal_y: 0.5, photo_aspect: 1.5 };
+    const region = { x0: 0.2, y0: 0.1, x1: 0.6, y1: 0.7 };
+    const cropped = { ...item, ...cropRegionPatch(item, region, "portrait", 1.5) };
+    expect(cropped.crop).toBe(true);
+    // A wide slot: the frame takes the part's own shape, the same part shows.
+    const slot = { x: 0.05, y: 0.05, w: 0.9, h: 0.3 };
+    const moved = { ...cropped, ...fitCroppedToSlot(cropped, slot, "portrait", 1.5) };
+    const seen = visibleRegion(moved, "portrait", 1.5);
+    for (const k of ["x0", "y0", "x1", "y1"]) expect(seen[k]).toBeCloseTo(region[k], 4);
+    expect(moved.x).toBeGreaterThanOrEqual(slot.x - 1e-9);
+    expect(moved.x + moved.w).toBeLessThanOrEqual(slot.x + slot.w + 1e-9);
+    expect(moved.crop).toBe(true);
+  });
+
+  it("a slot of nearly the part's shape is filled, the part trimmed a little around its centre", () => {
+    const item = { x: 0.1, y: 0.1, w: 0.4, h: 0.3, scale: 1, focal_x: 0.5, focal_y: 0.5, photo_aspect: 1.5 };
+    const region = { x0: 0.2, y0: 0.1, x1: 0.6, y1: 0.7 };
+    const cropped = { ...item, ...cropRegionPatch(item, region, "portrait", 1.5) };
+    const slot = { x: 0.05, y: 0.05, w: 0.9, h: 0.6 };
+    const moved = { ...cropped, ...fitCroppedToSlot(cropped, slot, "portrait", 1.5) };
+    const seen = visibleRegion(moved, "portrait", 1.5);
+    // Never more than the part chosen, and centred on it.
+    expect(seen.x0).toBeGreaterThanOrEqual(region.x0 - 1e-6);
+    expect(seen.y0).toBeGreaterThanOrEqual(region.y0 - 1e-6);
+    expect(seen.x1).toBeLessThanOrEqual(region.x1 + 1e-6);
+    expect(seen.y1).toBeLessThanOrEqual(region.y1 + 1e-6);
+    expect((seen.x0 + seen.x1) / 2).toBeCloseTo(0.4, 4);
+    expect((seen.y0 + seen.y1) / 2).toBeCloseTo(0.4, 4);
+    // Most of it stays.
+    expect((seen.x1 - seen.x0) * (seen.y1 - seen.y0)).toBeGreaterThan(0.24 * 0.8);
+  });
+
+  it("Whole photo forgets the crop", () => {
+    const whole = wholePhotoFields({ x: 0, y: 0, w: 0.5, h: 0.5, crop: true, photo_aspect: 1.5 }, null, "portrait");
+    expect(whole.crop).toBe(false);
   });
 });

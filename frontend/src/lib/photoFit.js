@@ -146,7 +146,7 @@ export function wholePhotoFields(item, photo, orientation) {
   const aspect = photoAspectOf(photo) || item.photo_aspect;
   if (!aspect) return {};
   // A photo on its side (quarter turn) shows with its sides swapped.
-  return { ...fitBoxToAspect(slot, shownAspect(item, aspect), orientation), slot, photo_aspect: aspect, scale: 1, focal_x: 0.5, focal_y: 0.5 };
+  return { ...fitBoxToAspect(slot, shownAspect(item, aspect), orientation), slot, photo_aspect: aspect, scale: 1, focal_x: 0.5, focal_y: 0.5, crop: false };
 }
 
 /** Whether a frame currently hides part of its photo (beyond rounding). */
@@ -300,17 +300,50 @@ export function cropRegionPatch(item, region, orientation, rawAspect) {
   const cy = item.y + item.h / 2;
   const x = Math.min(Math.max(cx - w / 2, 0), 1 - w);
   const y = Math.min(Math.max(cy - h / 2, 0), 1 - h);
-  // The photo's size in the frame that makes `region` fill it exactly.
+  return {
+    x, y, w, h,
+    slot: { x, y, w, h },
+    ...regionFields(region.x0, region.y0, du, dv, frameAspect, aspect),
+    // Cropped by hand: a new layout keeps this part (see fitCroppedToSlot).
+    crop: true,
+  };
+}
+
+// The zoom and focal point that make the part of the photo starting at
+// (x0, y0), du × dv (shares of the photo), fill a frame of frameAspect.
+function regionFields(x0, y0, du, dv, frameAspect, aspect) {
   const zoom = Math.min(MAX_ZOOM, 1 / Math.max(du, dv));
   const c = coverSize(frameAspect, aspect);
   const W = c.w * zoom;
   const H = c.h * zoom;
   const focal = (start, size) => (Math.abs(1 - size) < 1e-9 ? 0.5 : Math.min(1, Math.max(0, (-start * size) / (1 - size))));
-  return {
-    x, y, w, h,
-    slot: { x, y, w, h },
-    scale: zoom,
-    focal_x: focal(region.x0, W),
-    focal_y: focal(region.y0, H),
-  };
+  return { scale: zoom, focal_x: focal(x0, W), focal_y: focal(y0, H) };
+}
+
+/**
+ * A photo cropped by hand, put in a new slot (a layout chosen for its
+ * page): it keeps the part chosen, placed like a photo of that part's
+ * shape (see frameForPhoto); when the frame's shape differs, the part is
+ * trimmed around its centre to fill it.
+ */
+export function fitCroppedToSlot(item, slot, orientation, rawAspect) {
+  const aspect = shownAspect(item, rawAspect);
+  const r = visibleRegion(item, orientation, rawAspect);
+  let du = Math.max(MIN_CROP, r.x1 - r.x0);
+  let dv = Math.max(MIN_CROP, r.y1 - r.y0);
+  const partAspect = (aspect * du) / dv;
+  const box = frameForPhoto(slot, { width: partAspect * 1000, height: 1000 }, orientation);
+  const frameAspect = (box.w / box.h) * pageAspect(orientation);
+  let x0 = r.x0;
+  let y0 = r.y0;
+  if (partAspect > frameAspect + 1e-9) {
+    const nu = (frameAspect * dv) / aspect;
+    x0 += (du - nu) / 2;
+    du = nu;
+  } else if (partAspect < frameAspect - 1e-9) {
+    const nv = (aspect * du) / frameAspect;
+    y0 += (dv - nv) / 2;
+    dv = nv;
+  }
+  return { ...box, slot, photo_aspect: rawAspect, ...regionFields(x0, y0, du, dv, frameAspect, aspect), crop: true };
 }
