@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rotationFromDrag, rotatedResize, handleSide } from "./DraggableItem";
+import { rotationFromDrag, rotatedResize, handleSide, edgeResize } from "./DraggableItem";
 import { deletePatch } from "@/lib/coverEditing";
 
 describe("rotationFromDrag", () => {
@@ -50,5 +50,29 @@ describe("handleSide", () => {
     expect(handleSide(-90)).toBe("right");
     expect(handleSide(180)).toBe("bottom");
     expect(handleSide(0, true)).toBe("bottom");
+  });
+});
+
+describe("edgeResize keeping the frame's shape (keepAspect)", () => {
+  const ds = { startItemX: 0.2, startItemY: 0.2, startItemW: 0.3, startItemH: 0.2, rectW: 1000, rectH: 1400, rotation: 0, keepAspect: true };
+  it("a corner grows the frame without changing its shape", () => {
+    const r = edgeResize({ ...ds, hx: 1, hy: 1 }, 150, 0, 0.05, 0.03);
+    expect(r.w / r.h).toBeCloseTo(0.3 / 0.2, 6);
+    expect(r.w).toBeGreaterThan(0.3);
+    expect(r.x).toBeCloseTo(0.2, 6);
+    expect(r.y).toBeCloseTo(0.2, 6);
+  });
+  it("the opposite corner stays put and the frame stays on the page", () => {
+    const r = edgeResize({ ...ds, hx: -1, hy: -1 }, -900, -900, 0.05, 0.03);
+    expect(r.w / r.h).toBeCloseTo(0.3 / 0.2, 6);
+    expect(r.x).toBeGreaterThanOrEqual(-1e-9);
+    expect(r.y).toBeGreaterThanOrEqual(-1e-9);
+    expect(r.x + r.w).toBeCloseTo(0.5, 6);
+    expect(r.y + r.h).toBeCloseTo(0.4, 6);
+  });
+  it("a side still changes only that side", () => {
+    const r = edgeResize({ ...ds, hx: 1, hy: 0 }, 100, 0, 0.05, 0.03);
+    expect(r.h).toBeCloseTo(0.2, 6);
+    expect(r.w).toBeCloseTo(0.4, 6);
   });
 });

@@ -34,6 +34,15 @@ import TestPdfPanel from "@/components/admin/TestPdfPanel";
 import { spacingSnap } from "@/lib/spacingGuides";
 import { EDITOR_TOUR } from "@/components/tour/tours";
 
+// The fields placing `other`'s photo, cropped by hand, in `it`'s slot (a
+// swap); nothing when it isn't cropped.
+function croppedInSlot(it, other, photo, orientation) {
+  const aspect = photoAspectOf(photo) || other.photo_aspect;
+  if (!other.crop || !aspect) return {};
+  const slot = it.slot || { x: it.x, y: it.y, w: it.w, h: it.h };
+  return fitCroppedToSlot(other, slot, orientation, aspect);
+}
+
 export default function AlbumEditor() {
   usePageMeta("editor");
   const { id } = useParams();
@@ -463,6 +472,9 @@ export default function AlbumEditor() {
         scale: other.scale,
         rotation: other.rotation,
         crop: !!other.crop,
+        crop_region: other.crop_region || null,
+        // A photo cropped by hand keeps its part in its new place.
+        ...croppedInSlot(it, other, photoOf(other.photo_id), prev.orientation),
       });
       if (srcPageIdx === tgtPageIdx) {
         newPages[srcPageIdx] = {
@@ -805,6 +817,7 @@ export default function AlbumEditor() {
                 focal_y: photo?.ai_focal_y ?? 0.5,
                 scale: 1,
                 crop: false,
+                crop_region: null,
               }
             : it
         ),

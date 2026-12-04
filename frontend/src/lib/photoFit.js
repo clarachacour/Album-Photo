@@ -146,7 +146,7 @@ export function wholePhotoFields(item, photo, orientation) {
   const aspect = photoAspectOf(photo) || item.photo_aspect;
   if (!aspect) return {};
   // A photo on its side (quarter turn) shows with its sides swapped.
-  return { ...fitBoxToAspect(slot, shownAspect(item, aspect), orientation), slot, photo_aspect: aspect, scale: 1, focal_x: 0.5, focal_y: 0.5, crop: false };
+  return { ...fitBoxToAspect(slot, shownAspect(item, aspect), orientation), slot, photo_aspect: aspect, scale: 1, focal_x: 0.5, focal_y: 0.5, crop: false, crop_region: null };
 }
 
 /** Whether a frame currently hides part of its photo (beyond rounding). */
@@ -216,8 +216,10 @@ export function cropPatch(item, patch, orientation, rawAspect) {
 export function turnPatch(item, degrees, frameAspect) {
   const r = snapTurn(degrees);
   const scale = item.scale ?? 1;
-  if (isQuarterTurn(r)) return { rotation: r, quarter_fit: true, scale: Math.min(scale, 1) };
-  return { rotation: r, quarter_fit: false, scale: Math.max(item.quarter_fit ? 1 : scale, zoomToFillTurned(frameAspect, r)) };
+  // The photo turned in its frame shows another part: a hand crop is let go.
+  const forget = item.crop ? { crop: false, crop_region: null } : {};
+  if (isQuarterTurn(r)) return { rotation: r, quarter_fit: true, scale: Math.min(scale, 1), ...forget };
+  return { rotation: r, quarter_fit: false, scale: Math.max(item.quarter_fit ? 1 : scale, zoomToFillTurned(frameAspect, r)), ...forget };
 }
 
 /**
@@ -252,6 +254,10 @@ export function quarterTurnPatch(item, orientation) {
     rotation,
     quarter_fit: true,
     ...(fresh ? { scale: 1, focal_x: 0.5, focal_y: 0.5 } : { focal_x: 1 - fy, focal_y: fx }),
+    // A part cropped by hand turns with it.
+    ...(item.crop_region && !fresh
+      ? { crop_region: { x0: 1 - item.crop_region.y1, y0: item.crop_region.x0, x1: 1 - item.crop_region.y0, y1: item.crop_region.x1 } }
+      : {}),
   };
 }
 
@@ -304,8 +310,10 @@ export function cropRegionPatch(item, region, orientation, rawAspect) {
     x, y, w, h,
     slot: { x, y, w, h },
     ...regionFields(region.x0, region.y0, du, dv, frameAspect, aspect),
-    // Cropped by hand: a new layout keeps this part (see fitCroppedToSlot).
+    // Cropped by hand: a new layout or a resized frame keeps this part (see
+    // fitCroppedToSlot, croppedResizePatch).
     crop: true,
+    crop_region: { x0: region.x0, y0: region.y0, x1: region.x0 + du, y1: region.y0 + dv },
   };
 }
 
@@ -328,14 +336,27 @@ function regionFields(x0, y0, du, dv, frameAspect, aspect) {
  */
 export function fitCroppedToSlot(item, slot, orientation, rawAspect) {
   const aspect = shownAspect(item, rawAspect);
-  const r = visibleRegion(item, orientation, rawAspect);
-  let du = Math.max(MIN_CROP, r.x1 - r.x0);
-  let dv = Math.max(MIN_CROP, r.y1 - r.y0);
-  const partAspect = (aspect * du) / dv;
+  const r = cropRegionOf(item, orientation, rawAspect);
+  const partAspect = (aspect * (r.x1 - r.x0)) / (r.y1 - r.y0);
   const box = frameForPhoto(slot, { width: partAspect * 1000, height: 1000 }, orientation);
   const frameAspect = (box.w / box.h) * pageAspect(orientation);
+  return { ...box, slot, photo_aspect: rawAspect, ...partFields(r, frameAspect, aspect), crop: true };
+}
+
+// The part a hand crop chose (kept with it), else the part now shown.
+function cropRegionOf(item, orientation, rawAspect) {
+  const r = item.crop_region || visibleRegion(item, orientation, rawAspect);
+  return { x0: r.x0, y0: r.y0, x1: Math.max(r.x1, r.x0 + MIN_CROP), y1: Math.max(r.y1, r.y0 + MIN_CROP) };
+}
+
+// The zoom and focal point showing `r` in a frame of frameAspect: when the
+// shapes differ, the part is trimmed around its centre to fill the frame.
+function partFields(r, frameAspect, aspect) {
   let x0 = r.x0;
   let y0 = r.y0;
+  let du = r.x1 - r.x0;
+  let dv = r.y1 - r.y0;
+  const partAspect = (aspect * du) / dv;
   if (partAspect > frameAspect + 1e-9) {
     const nu = (frameAspect * dv) / aspect;
     x0 += (du - nu) / 2;
@@ -345,5 +366,27 @@ export function fitCroppedToSlot(item, slot, orientation, rawAspect) {
     y0 += (dv - nv) / 2;
     dv = nv;
   }
-  return { ...box, slot, photo_aspect: rawAspect, ...regionFields(x0, y0, du, dv, frameAspect, aspect), crop: true };
+  return regionFields(x0, y0, du, dv, frameAspect, aspect);
+}
+
+/**
+ * A frame cropped by hand, resized: the part chosen grows or shrinks with
+ * it (nothing more of the photo shows). A side pulled changes the frame's
+ * shape: the part is then trimmed around its centre to fill it, and comes
+ * back whole when the frame gets its shape back.
+ */
+export function croppedResizePatch(item, patch, orientation, rawAspect) {
+  const aspect = shownAspect(item, rawAspect);
+  const w = patch.w ?? item.w;
+  const h = patch.h ?? item.h;
+  if (!aspect || !(w > 0 && h > 0) || (patch.w === undefined && patch.h === undefined)) return patch;
+  const r = cropRegionOf(item, orientation, rawAspect);
+  return { ...patch, ...partFields(r, (w / h) * pageAspect(orientation), aspect), crop_region: r };
+}
+
+/** Moving or zooming the photo inside a frame cropped by hand ("Modifier"):
+ * what it then shows becomes the part kept. */
+export function adjustCroppedPatch(item, patch, orientation, rawAspect) {
+  if (!item.crop || !rawAspect) return patch;
+  return { ...patch, crop_region: visibleRegion({ ...item, ...patch }, orientation, rawAspect) };
 }

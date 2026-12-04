@@ -5,7 +5,7 @@ import { PhotoFrameToolbar, PhotoEditToolbar, PhotoPanOverlay } from "@/componen
 import { DraggableItem } from "@/components/book/DraggableItem";
 import { FramedPhoto } from "@/components/book/FramedPhoto";
 import { coverItemImageSrc } from "@/lib/api";
-import { canCrop, cropPatch, cropRegionPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, visibleRegion, wholePhotoFields } from "@/lib/photoFit";
+import { adjustCroppedPatch, canCrop, cropPatch, croppedResizePatch, cropRegionPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, visibleRegion, wholePhotoFields } from "@/lib/photoFit";
 import CropPhotoModal from "@/components/editor/CropPhotoModal";
 import { coverPhotoWarnings, isCoverPhotoItem } from "@/lib/printQuality";
 import { useNaturalSize } from "@/lib/useNaturalSize";
@@ -81,7 +81,8 @@ export function CoverPhotoItem({
       <DraggableItem
         item={item}
         // Resizing crops: the photo stays put, the frame's edge moves.
-        onChange={(patch) => update(isEmpty ? patch : cropPatch({ ...item, scale }, patch, orientation, photoAspect))}
+        onChange={(patch) => update(isEmpty ? patch : item.crop ? croppedResizePatch({ ...item, scale }, patch, orientation, photoAspect) : cropPatch({ ...item, scale }, patch, orientation, photoAspect))}
+        keepAspect={!!item.crop && !isEmpty}
         edgeHandles
         onSelect={onSelect}
         selected={selected}
@@ -126,7 +127,7 @@ export function CoverPhotoItem({
               {selected && <span>{warnings.map((w) => t(`albumEditor.${w}Short`)).join(" · ")}</span>}
             </span>
           )}
-          {inCrop && <PhotoPanOverlay focalX={focalX} focalY={focalY} onPan={(fx, fy) => update({ focal_x: fx, focal_y: fy })} />}
+          {inCrop && <PhotoPanOverlay focalX={focalX} focalY={focalY} onPan={(fx, fy) => update(adjustCroppedPatch({ ...item, scale }, { focal_x: fx, focal_y: fy }, orientation, photoAspect))} />}
         </div>
       </DraggableItem>
       {selected && editable && !inCrop && !isEmpty && (
@@ -168,7 +169,7 @@ export function CoverPhotoItem({
           w={item.w}
           scale={scale}
           minScale={minZoom(frameAspect, shownAspect(item, photoAspect))}
-          onScaleChange={(s) => update({ scale: s })}
+          onScaleChange={(s) => update(adjustCroppedPatch({ ...item, scale }, { scale: s }, orientation, photoAspect))}
           rotation={rotation}
           onRotationChange={(r) => update(turnPhotoPatch(r))}
           frameRotation={frameRotation}

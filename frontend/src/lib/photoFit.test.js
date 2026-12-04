@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, coverSize, cropRegionPatch, fitCroppedToSlot, visibleRegion, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { clampZoom, coverSize, cropRegionPatch, fitCroppedToSlot, croppedResizePatch, adjustCroppedPatch, visibleRegion, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 
 const realAspect = (box, orientation) => (box.w / box.h) * pageAspect(orientation);
 
@@ -232,5 +232,44 @@ describe("a layout keeps a hand crop (fitCroppedToSlot)", () => {
   it("Whole photo forgets the crop", () => {
     const whole = wholePhotoFields({ x: 0, y: 0, w: 0.5, h: 0.5, crop: true, photo_aspect: 1.5 }, null, "portrait");
     expect(whole.crop).toBe(false);
+  });
+});
+
+describe("resizing a frame cropped by hand (croppedResizePatch)", () => {
+  const item = { x: 0.1, y: 0.1, w: 0.4, h: 0.3, scale: 1, focal_x: 0.5, focal_y: 0.5, photo_aspect: 1.5 };
+  const region = { x0: 0.2, y0: 0.1, x1: 0.6, y1: 0.7 };
+  const cropped = { ...item, ...cropRegionPatch(item, region, "portrait", 1.5) };
+
+  it("bigger, same shape: the same part shows, nothing more", () => {
+    const patch = { w: cropped.w * 1.5, h: cropped.h * 1.5 };
+    const next = { ...cropped, ...croppedResizePatch(cropped, patch, "portrait", 1.5) };
+    const seen = visibleRegion(next, "portrait", 1.5);
+    for (const k of ["x0", "y0", "x1", "y1"]) expect(seen[k]).toBeCloseTo(region[k], 4);
+  });
+
+  it("a side pulled trims the part around its centre; pushed back, the whole part returns", () => {
+    const wide = { ...cropped, ...croppedResizePatch(cropped, { w: cropped.w * 1.6 }, "portrait", 1.5) };
+    const seen = visibleRegion(wide, "portrait", 1.5);
+    expect(seen.x0).toBeCloseTo(region.x0, 4);
+    expect(seen.x1).toBeCloseTo(region.x1, 4);
+    expect(seen.y0).toBeGreaterThan(region.y0 + 0.01);
+    expect(seen.y1).toBeLessThan(region.y1 - 0.01);
+    expect((seen.y0 + seen.y1) / 2).toBeCloseTo(0.4, 4);
+    const back = { ...wide, ...croppedResizePatch(wide, { w: cropped.w }, "portrait", 1.5) };
+    const again = visibleRegion(back, "portrait", 1.5);
+    for (const k of ["x0", "y0", "x1", "y1"]) expect(again[k]).toBeCloseTo(region[k], 4);
+  });
+
+  it("moving the photo in its frame (Modifier) makes the part shown the one kept", () => {
+    const patch = adjustCroppedPatch(cropped, { focal_x: 0 }, "portrait", 1.5);
+    const seen = visibleRegion({ ...cropped, ...patch }, "portrait", 1.5);
+    expect(patch.crop_region).toEqual(seen);
+    expect(adjustCroppedPatch(item, { focal_x: 0 }, "portrait", 1.5).crop_region).toBeUndefined();
+  });
+
+  it("the Turn button turns the part kept with the photo", () => {
+    const turned = { ...cropped, ...quarterTurnPatch(cropped, "portrait") };
+    const seen = visibleRegion(turned, "portrait", 1.5);
+    for (const k of ["x0", "y0", "x1", "y1"]) expect(turned.crop_region[k]).toBeCloseTo(seen[k], 4);
   });
 });

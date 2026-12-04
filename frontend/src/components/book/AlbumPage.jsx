@@ -10,7 +10,7 @@ import { DraggableItem } from "@/components/book/DraggableItem";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { REFERENCE_PAGE_PX } from "@/components/book/textMeasure";
 import { FramedPhoto } from "@/components/book/FramedPhoto";
-import { canCrop, cropPatch, cropRegionPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, visibleRegion, wholePhotoFields } from "@/lib/photoFit";
+import { adjustCroppedPatch, canCrop, cropPatch, croppedResizePatch, cropRegionPatch, isCropped, minZoom, pageAspect, quarterTurnPatch, shownAspect, turnPatch, visibleRegion, wholePhotoFields } from "@/lib/photoFit";
 import CropPhotoModal from "@/components/editor/CropPhotoModal";
 
 /**
@@ -221,7 +221,10 @@ export function AlbumPage({
               <DraggableItem
                 item={item}
                 // Resizing crops: the photo stays put, the frame's edge moves.
-                onChange={(patch) => onUpdateItem && onUpdateItem(item.id, isEmpty ? patch : cropPatch(item, patch, orientation, photoAspect))}
+                // A photo cropped by hand keeps its part instead (corners
+                // keep the frame's shape).
+                onChange={(patch) => onUpdateItem && onUpdateItem(item.id, isEmpty ? patch : item.crop ? croppedResizePatch(item, patch, orientation, photoAspect) : cropPatch(item, patch, orientation, photoAspect))}
+                keepAspect={!!item.crop && !isEmpty}
                 edgeHandles
                 onSelect={() => onSelectItem && onSelectItem(item)}
                 onDoubleClick={() => editable && !isEmpty && onSwapAction && onSwapAction(pageIndex, item.id)}
@@ -292,7 +295,7 @@ export function AlbumPage({
                   <PhotoPanOverlay
                     focalX={focalX}
                     focalY={focalY}
-                    onPan={(fx, fy) => onUpdateItem && onUpdateItem(item.id, { focal_x: fx, focal_y: fy })}
+                    onPan={(fx, fy) => onUpdateItem && onUpdateItem(item.id, adjustCroppedPatch(item, { focal_x: fx, focal_y: fy }, orientation, photoAspect))}
                   />
                 )}
                 </div>
@@ -362,7 +365,7 @@ export function AlbumPage({
                   w={item.w}
                   scale={scale}
                   minScale={minZoom(frameAspect, shownAspect(item, photoAspect))}
-                  onScaleChange={(s) => onUpdateItem && onUpdateItem(item.id, { scale: s })}
+                  onScaleChange={(s) => onUpdateItem && onUpdateItem(item.id, adjustCroppedPatch(item, { scale: s }, orientation, photoAspect))}
                   rotation={rotation}
                   onRotationChange={(r) => onUpdateItem && onUpdateItem(item.id, turnPhotoPatch(r))}
                   frameRotation={frameRotation}

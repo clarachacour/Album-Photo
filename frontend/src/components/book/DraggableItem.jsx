@@ -30,6 +30,8 @@ import { RotateCw } from "lucide-react";
  *                  frames: their toolbar is above them)
  *   edgeHandles  - handles on the 4 sides and 4 corners, not just the
  *                  bottom-right corner (photo frames: cropping a side)
+ *   keepAspect   - the corners keep the frame's shape (a photo cropped by
+ *                  hand: it just grows or shrinks)
  */
 export function rotationFromDrag(startRotation, startAngle, angle) {
   let r = startRotation + angle - startAngle;
@@ -74,6 +76,24 @@ export function edgeResize(ds, dxPx, dyPx, minW, minH) {
     if (ds.hx > 0) w = Math.min(w, 1 - ds.startItemX);
     if (ds.hy < 0) h = Math.min(h, ds.startItemY + ds.startItemH);
     if (ds.hy > 0) h = Math.min(h, 1 - ds.startItemY);
+  }
+  // A corner keeping the frame's shape: the growth along the frame's
+  // diagonal, within the same limits.
+  if (ds.keepAspect && ds.hx && ds.hy) {
+    const W = ds.startItemW * ds.rectW;
+    const H = ds.startItemH * ds.rectH;
+    const pulled = (ds.startItemW + (ds.hx * along) / ds.rectW) * ds.rectW * W + (ds.startItemH + (ds.hy * across) / ds.rectH) * ds.rectH * H;
+    let wMax = 1;
+    let hMax = 1;
+    if (!ds.rotation) {
+      wMax = ds.hx < 0 ? ds.startItemX + ds.startItemW : 1 - ds.startItemX;
+      hMax = ds.hy < 0 ? ds.startItemY + ds.startItemH : 1 - ds.startItemY;
+    }
+    const hi = Math.min(wMax / ds.startItemW, hMax / ds.startItemH);
+    const lo = Math.min(hi, Math.max(minW / ds.startItemW, minH / ds.startItemH));
+    const f = Math.min(hi, Math.max(lo, pulled / (W * W + H * H)));
+    w = ds.startItemW * f;
+    h = ds.startItemH * f;
   }
   // The center moves by half the growth, towards the side pulled.
   const lx = (ds.hx * (w - ds.startItemW) * ds.rectW) / 2;
@@ -160,7 +180,7 @@ function dragGhost(itemEl, pageEl, startItemX, startItemY) {
   };
 }
 
-export function DraggableItem({ item, onChange, onSelect, selected, containerRef, editable, children, extraStyle, tid, minW = 0.05, minH = 0.03, onDragStateChange, onDoubleClick, rotation = 0, onRotate, turnedFrame = false, rotateHandleInside = false, rotateHandleBelow = false, onDropOutside, doubleClickMouseOnly = false, edgeHandles = false }) {
+export function DraggableItem({ keepAspect = false, item, onChange, onSelect, selected, containerRef, editable, children, extraStyle, tid, minW = 0.05, minH = 0.03, onDragStateChange, onDoubleClick, rotation = 0, onRotate, turnedFrame = false, rotateHandleInside = false, rotateHandleBelow = false, onDropOutside, doubleClickMouseOnly = false, edgeHandles = false }) {
   const [outside, setOutside] = useState(false);
   const itemRef = useRef(null);
   const ghostRef = useRef(null);
@@ -228,10 +248,11 @@ export function DraggableItem({ item, onChange, onSelect, selected, containerRef
       rectH: rect.height,
       hx,
       hy,
+      keepAspect,
     };
     onDragStateChange && onDragStateChange(true);
     e.currentTarget.setPointerCapture(e.pointerId);
-  }, [editable, item.x, item.y, item.w, item.h, rotation, turnedFrame, onSelect, containerRef, onDragStateChange]);
+  }, [editable, item.x, item.y, item.w, item.h, rotation, turnedFrame, onSelect, containerRef, onDragStateChange, keepAspect]);
 
   const onRotatePointerDown = useCallback((e) => {
     if (!onRotate) return;
@@ -281,7 +302,7 @@ export function DraggableItem({ item, onChange, onSelect, selected, containerRef
       const nx = Math.max(0, Math.min(1 - item.w, ds.startItemX + dx));
       const ny = Math.max(0, Math.min(1 - item.h, ds.startItemY + dy));
       onChange({ x: nx, y: ny });
-    } else if (ds.mode === "resize" && !(ds.hx === 1 && ds.hy === 1)) {
+    } else if (ds.mode === "resize" && (ds.keepAspect || !(ds.hx === 1 && ds.hy === 1))) {
       onChange(edgeResize(ds, e.clientX - ds.startX, e.clientY - ds.startY, minW, minH));
     } else if (ds.mode === "resize" && ds.rotation) {
       onChange(rotatedResize(ds, e.clientX - ds.startX, e.clientY - ds.startY, minW, minH));
