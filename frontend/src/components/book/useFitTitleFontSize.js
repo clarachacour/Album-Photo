@@ -80,7 +80,10 @@ export function useFitTitleFontSize({ containerWidth, boxWidthFraction, boxHeigh
       // Without a scale term here, any value the slider writes to
       // storedFontSize cancels out of this ratio algebraically — that's
       // the bug that made the slider look like it stopped doing anything.
-      const SAFETY = 0.96 * (scale ?? 1);
+      // The size slider (scale) applies last, after the box's caps below:
+      // applied before them, a title of several lines (capped by the box's
+      // height) couldn't be made any bigger with it.
+      const SAFETY = 0.96;
       let fitted = REF_PX * (boxWidthPx / widestAtRef) * SAFETY;
 
       // Cap by the box's own height so a short word in a MULTI-line title
@@ -104,7 +107,7 @@ export function useFitTitleFontSize({ containerWidth, boxWidthFraction, boxHeigh
         fitted = Math.min(fitted, maxByHeight);
       }
 
-      setFontSize(Math.max(10, fitted));
+      setFontSize(Math.max(10, fitted * (scale ?? 1)));
     };
 
     // Measure immediately for a fast first paint...

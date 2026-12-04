@@ -170,7 +170,9 @@ export function CoverFrontPage({
       // sliver that was hard to click or drag.
       ? Math.max(0.12, Math.min(titleH, (fittedTitleFontSizePx * verticalTitleMeasured / 100 / 0.92) / (containerWidth * pageAspect)))
       : containerWidth && !titleWritingMode
-      ? Math.min(titleH, (fittedTitleFontSizePx * 0.95 * titleLineCount) / (containerWidth * pageAspect))
+      // Made bigger with the size slider (scale above 1): the box grows
+      // with the text instead of the text spilling out under it.
+      ? ((cover.title_scale ?? 1) > 1 ? (x) => x : (x) => Math.min(titleH, x))((fittedTitleFontSizePx * 0.95 * titleLineCount) / (containerWidth * pageAspect))
       : titleH;
 
   return (

@@ -1094,7 +1094,8 @@
       "undo": "Back to the photo",
       "failed": "The silhouette couldn't be made. Please try again.",
       "addTitle": "Add a silhouette"
-    }
+    },
+    "titleOneLine": "Title on one line"
   },
   "checkout": {
     "loadError": "Failed to load this album",
