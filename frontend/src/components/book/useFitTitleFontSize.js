@@ -2,6 +2,42 @@ import { useState, useLayoutEffect } from "react";
 import { measureDomTextWidth } from "@/components/book/textMeasure";
 
 /**
+ * How to cut the title's words into lines so it's written as big as its
+ * box allows: every way of keeping the words in order (all on one line,
+ * one word per line, two then one…) is tried, and the one giving the
+ * biggest size wins — on one line in a wide box, stacked in a tall one.
+ *
+ * widthAt(line): the line's width at fontPx = ref. Returns { lines, size }
+ * (size at scale 1). heightCap(lineCount): the biggest size that many
+ * lines can have in the box's height (Infinity when not capped).
+ */
+export function bestTitleLines(words, widthAt, ref, boxWidthPx, heightCap) {
+  const n = words.length;
+  // Past 8 words (rare on a cover), one word per line as before.
+  if (n > 8) {
+    const widest = Math.max(1, ...words.map(widthAt));
+    return { lines: words, size: Math.min((ref * boxWidthPx) / widest * 0.96, heightCap(n)) };
+  }
+  let best = null;
+  for (let mask = 0; mask < 1 << Math.max(0, n - 1); mask++) {
+    const lines = [];
+    let cur = [words[0]];
+    for (let i = 1; i < n; i++) {
+      if (mask & (1 << (i - 1))) {
+        lines.push(cur.join(" "));
+        cur = [words[i]];
+      } else cur.push(words[i]);
+    }
+    lines.push(cur.join(" "));
+    const widest = Math.max(1, ...lines.map(widthAt));
+    const size = Math.min((ref * boxWidthPx) / widest * 0.96, heightCap(lines.length));
+    // On a tie, fewer lines.
+    if (!best || size > best.size + 0.01 || (Math.abs(size - best.size) <= 0.01 && lines.length < best.lines.length)) best = { lines, size };
+  }
+  return best;
+}
+
+/**
  * Fits the cover title to its box: measures the widest word with a canvas
  * and scales the font size so it fills the full width of the title box —
  * for every template, regardless of word length. This both shrinks long
@@ -11,7 +47,8 @@ import { measureDomTextWidth } from "@/components/book/textMeasure";
  * starting point for measurement, not as a ceiling.
  */
 export function useFitTitleFontSize({ containerWidth, boxWidthFraction, boxHeightFraction, lineCount, text, storedFontSize, fontFamily, fontWeight, uppercase, writingMode, pageAspect, singleLine, scale, fitHeight }) {
-  const [fontSize, setFontSize] = useState(storedFontSize || 32);
+  const [fit, setFit] = useState({ size: storedFontSize || 32, lines: null });
+  const setFontSize = (size, lines = null) => setFit({ size, lines });
 
   useLayoutEffect(() => {
     if (!containerWidth || !text) return;
@@ -57,57 +94,39 @@ export function useFitTitleFontSize({ containerWidth, boxWidthFraction, boxHeigh
       const boxWidthPx = boxWidthFraction * containerWidth;
       const REF_PX = 100; // fixed reference size for measurement; only the ratio matters
 
-      // Single-line titles ("Our Forever Journey" on one row) measure the
-      // whole string at once; multi-line titles (one word per line) fit to
-      // whichever individual word is widest.
-      const words = singleLine ? [String(text)] : String(text).split(" ");
-      const widestAtRef = Math.max(
-        1,
-        ...words.map((w) =>
-          measureDomTextWidth(w, {
-            fontPx: REF_PX,
-            fontWeight,
-            fontFamily,
-            letterSpacing: "-0.025em", // matches the title's `tracking-tight` class
-            uppercase,
-          })
-        )
-      );
-
-      // SAFETY is the "fill 100% of the box" baseline; `scale` (1 = fill
-      // exactly, <1 shrinks, >1 grows past the box edge if pushed hard) is
-      // the only thing the size slider in the right panel controls now.
-      // Without a scale term here, any value the slider writes to
-      // storedFontSize cancels out of this ratio algebraically — that's
-      // the bug that made the slider look like it stopped doing anything.
-      // The size slider (scale) applies last, after the box's caps below:
-      // applied before them, a title of several lines (capped by the box's
-      // height) couldn't be made any bigger with it.
-      const SAFETY = 0.96;
-      let fitted = REF_PX * (boxWidthPx / widestAtRef) * SAFETY;
-
-      // Cap by the box's own height so a short word in a MULTI-line title
-      // (e.g. "Our" / "Forever" / "Journey") can't grow past what the box can
-      // actually hold once every line is stacked. A single-word title has no
-      // such risk — capping it too would silently override the width-fill
-      // goal using the stored title_h, which was sized for the old, smaller
-      // static font and is often too short for a true full-width fit.
-      // One-word titles fill the width only, unless the template has text
-      // right under the title (fitHeight): then the title also stays within
-      // its box's height — in landscape, a short word filling the wider box
-      // would otherwise grow down onto that text.
-      if (boxHeightFraction && (lineCount > 1 || fitHeight)) {
+      const measure = (w) =>
+        measureDomTextWidth(w, {
+          fontPx: REF_PX,
+          fontWeight,
+          fontFamily,
+          letterSpacing: "-0.025em", // matches the title's `tracking-tight` class
+          uppercase,
+        });
+      // The box's height caps the size once there are several lines (or a
+      // single word when the template has text right under the title,
+      // fitHeight): a single word otherwise fills the width only — the
+      // stored title_h was sized for the old, smaller static font and is
+      // often too short for a true full-width fit.
+      const words = String(text).split(" ").filter(Boolean);
+      const heightCap = (lines) => {
+        if (!boxHeightFraction || !(lines > 1 || fitHeight || words.length > 1)) return Infinity;
         const boxHeightPx = boxHeightFraction * containerWidth * pageAspect; // height = width * (page height / page width)
         // A one-line title in capitals has no letters going down below the
         // line, and its capitals are only ~3/4 of the font size: in
         // landscape (where this cap applies to the travel covers) it can be
         // set larger and still fill, not overflow, its box.
-        const capitalsOnly = lineCount === 1 && uppercase && pageAspect < 1;
-        const maxByHeight = (boxHeightPx / lineCount) * (capitalsOnly ? 1.18 : 0.92);
-        fitted = Math.min(fitted, maxByHeight);
-      }
-
-      setFontSize(Math.max(10, fitted * (scale ?? 1)));
+        const capitalsOnly = lines === 1 && uppercase && pageAspect < 1;
+        return (boxHeightPx / lines) * (capitalsOnly ? 1.18 : 0.92);
+      };
+      // Titles set on one line by their template stay on one line;
+      // otherwise the words are cut into the lines that write the title
+      // the biggest (see bestTitleLines).
+      const best = singleLine
+        ? { lines: [String(text)], size: Math.min((REF_PX * boxWidthPx) / Math.max(1, measure(String(text))) * 0.96, fitHeight ? heightCap(1) : Infinity) }
+        : bestTitleLines(words.length ? words : [String(text)], measure, REF_PX, boxWidthPx, heightCap);
+      // The size slider (scale) applies last, after the box's limits: a
+      // title capped by its box's height can still be made bigger with it.
+      setFontSize(Math.max(10, best.size * (scale ?? 1)), best.lines);
     };
 
     // Measure immediately for a fast first paint...
@@ -131,5 +150,6 @@ export function useFitTitleFontSize({ containerWidth, boxWidthFraction, boxHeigh
     };
   }, [containerWidth, boxWidthFraction, boxHeightFraction, lineCount, text, storedFontSize, fontFamily, fontWeight, uppercase, writingMode, pageAspect, singleLine, scale, fitHeight]);
 
-  return fontSize;
+  // size in px; lines: the title cut into lines (null for a vertical title).
+  return fit;
 }

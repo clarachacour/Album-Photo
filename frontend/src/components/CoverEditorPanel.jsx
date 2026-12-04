@@ -233,16 +233,6 @@ export function CoverEditorPanel({
               />
             )}
           </SliderRow>
-          {!cover.title_writing_mode && (
-            <label className="flex items-center gap-2 text-xs cursor-pointer select-none" data-testid="cover-title-one-line">
-              <input
-                type="checkbox"
-                checked={!!cover.title_single_line}
-                onChange={(e) => updateCover({ title_single_line: e.target.checked })}
-              />
-              {t("coverPanel.titleOneLine")}
-            </label>
-          )}
           <SliderRow label={t("coverPanel.rotation")}>
             <input
               type="range"

@@ -117,7 +117,7 @@ export function CoverFrontPage({
   // they aren't left looking small in an oversized box. Capped by the box's
   // own height so a short word in a multi-line title doesn't blow up past
   // what the box can actually hold.
-  const fittedTitleFontSizePx = useFitTitleFontSize({
+  const titleFit = useFitTitleFontSize({
     containerWidth,
     boxWidthFraction: titleW,
     boxHeightFraction: titleH,
@@ -140,6 +140,11 @@ export function CoverFrontPage({
       (!!findTemplate(templateId)?.cover?.title_fit_height ||
         (orientation === "landscape" && extras.some((it) => it.role === "subtitle"))),
   });
+  const fittedTitleFontSizePx = titleFit.size;
+  // The title cut into lines (see bestTitleLines): on one line when it fits
+  // the box best that way, stacked otherwise. Before the first measure, one
+  // word per line as it used to be.
+  const titleLines = titleFit.lines || String(title || "").split(" ");
   const titleFontSizeStyle = containerWidth ? `${fittedTitleFontSizePx}px` : "clamp(18px, 9cqw, 56px)";
 
   // The stored title_h was sized for the old fixed font_size and is often
@@ -149,7 +154,7 @@ export function CoverFrontPage({
   // below it (the subtitle, positioned right at the box's bottom edge,
   // then sits right under the real text too). Manual resizing by the user
   // still writes to title_h as before via onUpdateTitle.
-  const titleLineCount = (titleWritingMode || titleSingleLine) ? 1 : String(title || "").split(" ").length;
+  const titleLineCount = (titleWritingMode || titleSingleLine) ? 1 : titleLines.length;
   // Vertical-writing-mode titles ("Notre Rencontre", "Our Year") hug to
   // their real rendered length too — inverts the same formula
   // useFitTitleFontSize used to fit them, so the box always matches
@@ -263,8 +268,8 @@ export function CoverFrontPage({
               {titleWritingMode || titleSingleLine ? (
                 <span className={titleUppercase ? "uppercase" : ""}>{title}</span>
               ) : (
-                title.split(" ").map((w, i) => (
-                  <span key={i} className={`block ${titleUppercase ? "uppercase" : ""}`}>{w}</span>
+                titleLines.map((w, i) => (
+                  <span key={i} className={`block whitespace-nowrap ${titleUppercase ? "uppercase" : ""}`}>{w}</span>
                 ))
               )}
             </h1>
@@ -300,8 +305,8 @@ export function CoverFrontPage({
           {titleWritingMode || titleSingleLine ? (
             <span className={titleUppercase ? "uppercase" : ""}>{title}</span>
           ) : (
-            title.split(" ").map((w, i) => (
-              <span key={i} className={`block ${titleUppercase ? "uppercase" : ""}`}>{w}</span>
+            titleLines.map((w, i) => (
+              <span key={i} className={`block whitespace-nowrap ${titleUppercase ? "uppercase" : ""}`}>{w}</span>
             ))
           )}
         </h1>
