@@ -133,3 +133,23 @@ def test_a_long_run_keeps_its_lock_fresh(db, slow_curation, monkeypatch, client)
     asyncio.run(db.photos.insert_one({"id": str(uuid.uuid4()), "album_id": album_id, "user_id": "u1", "is_deleted": False, "width": 10, "height": 10}))
     asyncio.run(processing.run_ai_processing(album_id, "u1"))
     assert len(set(seen)) > 1  # refreshed while the work went on
+
+
+def test_regenerating_while_photos_are_being_placed_is_not_lost(client, db, slow_curation):
+    """The album asked to be laid out again while added photos were being
+    placed (the lock taken): the whole album is laid out once they are."""
+    from app.services import processing
+
+    _, headers = _signup(client, db=db)
+    album_id, ids = _album(client, db, headers, status="ready", pages=[{"id": "title", "items": []}])
+    user_id = _user_id(headers)
+    # A layout run holds the lock when the regeneration is asked for…
+    asyncio.run(db.albums.update_one({"id": album_id}, {"$set": {"layout_lock": _ago(0)}}))
+    assert asyncio.run(processing.run_ai_processing(album_id, user_id)) is False
+    asyncio.run(db.albums.update_one({"id": album_id}, {"$set": {"layout_full_pending": True}, "$unset": {"layout_lock": ""}}))
+    # …it was placing one added photo; when it's done, the whole album follows.
+    asyncio.run(db.photos.update_one({"id": ids[0]}, {"$set": {"layout_pending": True}}))
+    asyncio.run(processing.process_pending_photos(album_id, user_id))
+    placed, album = _placed(db, album_id)
+    assert placed == set(ids)
+    assert album["status"] == "ready" and "layout_full_pending" not in album and "layout_lock" not in album

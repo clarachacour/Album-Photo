@@ -1582,5 +1582,11 @@
     "ok": "OK",
     "cancel": "Annuler",
     "whole": "Photo entière"
+  },
+  "regenerate": {
+    "link": "Régénérer l'album…",
+    "confirm": "Régénérer l'album ? Toutes les pages, sauf la première (le titre), vont être recréées automatiquement à partir de vos photos, comme à la création de l'album. Toutes les modifications que vous avez faites sur ces pages seront supprimées : photos déplacées, échangées, recadrées ou zoomées, textes ajoutés, mises en page et pages ajoutées. La couverture et vos photos sont gardées. Cette action ne peut pas être annulée.",
+    "confirmLabel": "Oui, régénérer",
+    "error": "L'album n'a pas pu être régénéré. Réessayez."
   }
 }

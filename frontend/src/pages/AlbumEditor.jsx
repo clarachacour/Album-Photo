@@ -13,6 +13,7 @@ import PhotoTray from "@/components/PhotoTray";
 import PhotoGallery from "@/components/PhotoGallery";
 import PhotoUploadMethods from "@/components/PhotoUploadMethods";
 import { TID } from "@/constants/testIds";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useDeselectOutside } from "@/lib/useDeselectOutside";
 import { isTouchScreen } from "@/lib/device";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ShoppingBag, Save, Type, Loader2, Undo2, Redo2, Plus, LayoutGrid } from "lucide-react";
@@ -91,6 +92,30 @@ export default function AlbumEditor() {
   // unsaved edits kept on this device (see useAlbumSaving).
   const saver = useAlbumSaving({ albumId: id, album, autosave: Boolean(album && !processing && !album.was_ordered) });
   const saving = saver.status === "saving";
+
+  // "Regenerate the album": every page after the title made again from the
+  // photos, as at its creation — what was changed here is lost, so asked
+  // first. Edits waiting are saved before (nothing lost if it's refused).
+  const confirm = useConfirm();
+  const regeneratingRef = useRef(false);
+  const regenerateAlbum = async () => {
+    if (!(await confirm({ message: t("regenerate.confirm"), confirmLabel: t("regenerate.confirmLabel") }))) return;
+    await saver.save();
+    setSelected(null);
+    regeneratingRef.current = true;
+    notifiedRef.current = false;
+    setProcessing(true);
+    try {
+      await api.post(`/albums/${id}/process`);
+    } catch (err) {
+      // No answer (connection dropped): the server may well be at it — the
+      // status poll follows it.
+      if (!err?.response) return;
+      regeneratingRef.current = false;
+      setProcessing(false);
+      toast.error(err.response.data?.detail || t("regenerate.error"));
+    }
+  };
 
   const loadedRef = useRef(false);
   const dirtyRef = useRef(false);
@@ -270,7 +295,9 @@ export default function AlbumEditor() {
         const { data } = await api.get(`/albums/${id}/status`);
         if (data.status !== "processing") {
           setProcessing(false);
-          loadAlbum();
+          // Regenerated: the new pages replace what was shown here.
+          loadAlbum(regeneratingRef.current ? { force: true } : undefined);
+          regeneratingRef.current = false;
           if (!notifiedRef.current) {
             notifiedRef.current = true;
             if (data.status === "ready") toast.success(t("albumEditor.readyToast"));
@@ -1270,6 +1297,17 @@ export default function AlbumEditor() {
               </button>
             )}
           </div>
+          {!album.was_ordered && (
+            <div className="mt-3">
+              <button
+                onClick={regenerateAlbum}
+                data-testid="editor-regenerate"
+                className="text-sm text-[color:var(--muted)] hover:text-[color:var(--ink)] underline underline-offset-2"
+              >
+                {t("regenerate.link")}
+              </button>
+            </div>
+          )}
 
           {album.pages && album.pages.length > 0 && (
             <div className="w-full mt-12 max-w-4xl" data-tour="rearrange">

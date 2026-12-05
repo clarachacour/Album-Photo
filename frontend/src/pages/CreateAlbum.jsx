@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { textList } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
@@ -269,6 +270,13 @@ export default function CreateAlbum() {
     setBusy(true);
     try {
       await api.patch(`/albums/${album.id}`, { title: album.title, country: album.country, year: album.year, cover: album.cover || {} });
+      // From here the address names the album: coming back to this page
+      // (the browser's Back from the editor, a reload) opens its photos
+      // again rather than starting a new album. Not through the router,
+      // which would load the album again.
+      const url = new URL(window.location.href);
+      url.search = `?albumId=${album.id}`;
+      window.history.replaceState(window.history.state, "", url);
       setStep(2);
     } catch {
       toast.error(t("createAlbum.saveError"));
@@ -293,8 +301,11 @@ export default function CreateAlbum() {
     mountedRef.current = false;
   }, []);
 
+  const confirm = useConfirm();
   const createAndProcess = async () => {
     if (!album) return;
+    // Already made (come back from the editor): made again from the photos.
+    if ((album.pages || []).length > 1 && !(await confirm({ message: t("regenerate.confirm"), confirmLabel: t("regenerate.confirmLabel") }))) return;
     setBusy(true);
     setCreationProgress(0);
     // There's no real progress to report back from a single blocking API

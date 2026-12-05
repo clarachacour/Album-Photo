@@ -1582,5 +1582,11 @@
     "ok": "OK",
     "cancel": "Cancel",
     "whole": "Whole photo"
+  },
+  "regenerate": {
+    "link": "Regenerate the album…",
+    "confirm": "Regenerate the album? Every page except the first one (the title) will be made again automatically from your photos, as when the album was created. All the changes you made to these pages will be deleted: photos moved, swapped, cropped or zoomed, added texts, chosen layouts and added pages. The cover and your photos are kept. This can't be undone.",
+    "confirmLabel": "Yes, regenerate",
+    "error": "The album couldn't be regenerated. Please try again."
   }
 }

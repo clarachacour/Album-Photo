@@ -283,9 +283,19 @@ async def process_pending_photos(album_id: str, user_id: str):
             async with _heartbeat(album_id):
                 status = await _lay_out_pending(album_id)
         finally:
-            await _release_layout(album_id, status)
+            # Still shown as processing when the whole album is to be laid
+            # out again next (see below).
+            await _release_layout(album_id, "processing" if await _full_layout_asked(album_id) else status)
         if status == "error":
-            return
+            break
+    # The whole album asked to be laid out again (regenerated) while photos
+    # were being placed: that request found the lock taken, it's done now.
+    if await _full_layout_asked(album_id):
+        await run_ai_processing(album_id, user_id)
+
+
+async def _full_layout_asked(album_id: str) -> bool:
+    return bool(await db.albums.find_one({"id": album_id, "layout_full_pending": True}, {"_id": 1}))
 
 
 async def _lay_out_pending(album_id: str) -> str:
