@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, coverSize, cropRegionPatch, fitCroppedToSlot, croppedResizePatch, adjustCroppedPatch, visibleRegion, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
+import { clampZoom, coverSize, cropRegionPatch, fitCroppedToSlot, placeInSlot, croppedResizePatch, adjustCroppedPatch, visibleRegion, fitBoxToAspect, fitItemToPhoto, isCropped, isQuarterTurn, minZoom, pageAspect, photoRect, quarterTurnPatch, shownAspect, snapTurn, turnPatch, wholePhotoFields } from "@/lib/photoFit";
 
 const realAspect = (box, orientation) => (box.w / box.h) * pageAspect(orientation);
 
@@ -271,5 +271,25 @@ describe("resizing a frame cropped by hand (croppedResizePatch)", () => {
     const turned = { ...cropped, ...quarterTurnPatch(cropped, "portrait") };
     const seen = visibleRegion(turned, "portrait", 1.5);
     for (const k of ["x0", "y0", "x1", "y1"]) expect(turned.crop_region[k]).toBeCloseTo(seen[k], 4);
+  });
+});
+
+describe("a photo moved into another slot (placeInSlot)", () => {
+  const photo = { width: 3000, height: 4000 };
+  const page = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
+
+  it("a narrow frame zoomed in shows the same part in its new place, not a close-up", () => {
+    // A side pulled in: a thin strip of the photo, zoomed in.
+    const strip = { x: 0.4, y: 0.1, w: 0.12, h: 0.5, scale: 3, focal_x: 0.3, focal_y: 0.5, photo_aspect: 0.75 };
+    const before = visibleRegion(strip, "portrait", 0.75);
+    const moved = { ...strip, ...placeInSlot(strip, page, photo, "portrait") };
+    const after = visibleRegion(moved, "portrait", 0.75);
+    for (const k of ["x0", "y0", "x1", "y1"]) expect(after[k]).toBeCloseTo(before[k], 3);
+    expect(moved.crop).toBe(false);
+  });
+
+  it("a photo not zoomed is placed afresh in the slot", () => {
+    const item = { x: 0.1, y: 0.1, w: 0.3, h: 0.3, scale: 1, focal_x: 0.5, focal_y: 0.4, photo_aspect: 0.75 };
+    expect(placeInSlot(item, page, photo, "portrait")).toEqual(fitItemToPhoto({ ...item, slot: page }, photo, "portrait"));
   });
 });

@@ -340,7 +340,20 @@ export function fitCroppedToSlot(item, slot, orientation, rawAspect) {
   const partAspect = (aspect * (r.x1 - r.x0)) / (r.y1 - r.y0);
   const box = frameForPhoto(slot, { width: partAspect * 1000, height: 1000 }, orientation);
   const frameAspect = (box.w / box.h) * pageAspect(orientation);
-  return { ...box, slot, photo_aspect: rawAspect, ...partFields(r, frameAspect, aspect), crop: true };
+  return { ...box, slot, photo_aspect: rawAspect, ...partFields(r, frameAspect, aspect), crop: !!item.crop };
+}
+
+/**
+ * A photo frame moved into a new slot (a layout chosen, a swap): a photo
+ * cropped by hand, or zoomed in (a side pulled in, "Modifier"), keeps the
+ * part it showed (see fitCroppedToSlot) — its old zoom alone would enlarge
+ * it again in a frame of another size. Any other is placed afresh in the
+ * slot (fitItemToPhoto), keeping its zoom (≤ 1) and focal point.
+ */
+export function placeInSlot(item, slot, photo, orientation) {
+  const aspect = photoAspectOf(photo) || item.photo_aspect;
+  if (aspect && canCrop(item) && (item.crop || (item.scale ?? 1) > 1.01)) return fitCroppedToSlot(item, slot, orientation, aspect);
+  return fitItemToPhoto({ ...item, slot }, photo, orientation);
 }
 
 // The part a hand crop chose (kept with it), else the part now shown.
