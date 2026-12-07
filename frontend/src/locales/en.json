@@ -646,7 +646,8 @@
       "hintReadOnly": "{{count}} pages. Click a page to open it.",
       "open": "Open page {{page}}",
       "close": "Close"
-    }
+    },
+    "backToPhotos": "Back to photos"
   },
   "toolbars": {
     "editPhoto": "Edit the photo: crop, zoom, turn",
@@ -1216,20 +1217,28 @@
       },
       "photo": {
         "title": "Edit a photo",
-        "body": "Click a photo to select it, like this one. Drag it to move it and pull its corners to resize it. The bar that appears above it lets you zoom and crop, swap it with another photo, bring it forward or backward, or delete it. Double-click a photo to swap it straight away.",
-        "bodyTouch": "Tap a photo to select it, like this one. Drag it with your finger to move it and pull its corner to resize it. The bar that appears above it lets you edit it (crop, zoom, turn), swap it with another photo, duplicate it, bring it forward or backward, or delete it."
+        "body": "Click a photo to select it, like this one. Drag it to move it, pull a corner to make it bigger, or a side to crop it. The bar above: \"Edit\" (zoom, move the photo in its frame, rotate it), \"Crop\" (choose the part to keep), \"Turn\" (a quarter turn), \"Whole\" (see the whole photo again), \"Brighten\", \"Swap\" with another photo, \"Duplicate\", bring forward or send back, or delete. A small yellow triangle marks a photo that may print blurry or too dark.",
+        "bodyTouch": "Tap a photo to select it, like this one. Drag it with your finger to move it, pull a corner to make it bigger, or a side to crop it. The bar above: \"Edit\" (zoom, move the photo in its frame, rotate it), \"Crop\" (choose the part to keep), \"Turn\" (a quarter turn), \"Whole\" (see the whole photo again), \"Brighten\", \"Swap\" with another photo, \"Duplicate\", bring forward or send back, or delete. A small yellow triangle marks a photo that may print blurry or too dark."
       },
       "pageTools": {
         "title": "Page tools",
-        "body": "On the edge of each page: change the layout (how many photos and how they're arranged), add a text box, or delete the page."
+        "body": "On the edge of each page: change the layout (how many photos and how they're arranged), add a text box, add a blank page right after, or delete the page."
       },
       "pageNav": {
         "title": "Move between pages",
-        "body": "Use these arrows to go from one spread to the next."
+        "body": "Use these arrows to go from one spread to the next, or \"Start\" and \"End\". \"All pages\" shows every page at once: drag one to change the order of the pages."
       },
       "pageCount": {
         "title": "Number of pages",
         "body": "Need more or fewer pages? Change the total here: the album is laid out again automatically."
+      },
+      "regenerate": {
+        "title": "Regenerate the album",
+        "body": "To start over: the album is made again automatically from your photos. Careful, all your changes to the pages are then deleted (you'll be asked again first)."
+      },
+      "backToPhotos": {
+        "title": "Back to photos",
+        "body": "Go back to the list of all your photos to add or remove some, then make the album again from them."
       },
       "rearrange": {
         "title": "Rearrange your photos",
@@ -1270,8 +1279,8 @@
       },
       "front": {
         "title": "The front cover",
-        "body": "Click the title to change its font, size or text (double-click to type it directly). Drag any element to move it and pull its corners to resize it.",
-        "bodyTouch": "Tap the title to change its font, size or text (tap it twice to type it directly). Drag any element with your finger to move it and pull its corner to resize it."
+        "body": "Click the title to change its font or text (double-click to type directly): its size fits its frame on its own, on a single line when possible. Drag each element to move it and pull its corners to resize it.",
+        "bodyTouch": "Tap the title to change its font or text (tap it twice to type it directly): its size fits its frame on its own, on a single line when possible. Drag each element with your finger to move it and pull its corner to resize it."
       },
       "spine": {
         "title": "The spine",
@@ -1283,7 +1292,11 @@
       },
       "panel": {
         "title": "Settings",
-        "body": "When you click an element, its settings appear here. Here's the title, selected for you: background and text colors, the title's text, font, size, and \"Reset position\" to put it back. Further down, add a text or an image. Every change shows on the cover right away."
+        "body": "When you click an element, its settings appear here. Example with the title, selected for you: background and text colors, title text, font, size, and \"Reset position\" to put it back in place. Every change shows on the cover right away."
+      },
+      "add": {
+        "title": "Add elements",
+        "body": "Add a text, an image (from your computer, your phone or Google Photos), icons (large drawings to place on the cover), or a silhouette: one of your photos turned into a one-color shadow, best with people seen in full on a plain background."
       },
       "next": {
         "title": "Next step",

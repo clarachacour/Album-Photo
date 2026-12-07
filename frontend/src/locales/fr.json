@@ -646,7 +646,8 @@
       "hintReadOnly": "{{count}} pages. Cliquez sur une page pour l'ouvrir.",
       "open": "Ouvrir la page {{page}}",
       "close": "Fermer"
-    }
+    },
+    "backToPhotos": "Retour aux photos"
   },
   "toolbars": {
     "editPhoto": "Modifier la photo : recadrer, zoomer, tourner",
@@ -1216,20 +1217,28 @@
       },
       "photo": {
         "title": "Modifier une photo",
-        "body": "Cliquez sur une photo pour la sélectionner, comme celle-ci. Faites-la glisser pour la déplacer et tirez sur ses coins pour la redimensionner. La barre qui apparaît au-dessus permet de zoomer et recadrer, de l'échanger avec une autre photo, de la passer devant ou derrière, ou de la supprimer. Double-cliquez sur une photo pour l'échanger directement.",
-        "bodyTouch": "Touchez une photo pour la sélectionner, comme celle-ci. Faites-la glisser du doigt pour la déplacer et tirez sur son coin pour la redimensionner. La barre qui apparaît au-dessus permet de la modifier (recadrer, zoomer, tourner), de l'échanger avec une autre photo, de la dupliquer, de la passer devant ou derrière, ou de la supprimer."
+        "body": "Cliquez sur une photo pour la sélectionner, comme celle-ci. Faites-la glisser pour la déplacer, tirez sur un coin pour l'agrandir, ou sur un côté pour la recadrer. La barre au-dessus : « Modifier » (zoomer, déplacer la photo dans son cadre, la faire pivoter), « Recadrer » (choisir la partie à garder), « Tourner » (un quart de tour), « Entière » (revoir toute la photo), « Éclaircir », « Échanger » avec une autre photo, « Dupliquer », passer devant ou derrière, ou supprimer. Un petit triangle jaune signale une photo qui risque d'être floue ou trop sombre à l'impression.",
+        "bodyTouch": "Touchez une photo pour la sélectionner, comme celle-ci. Faites-la glisser du doigt pour la déplacer, tirez sur un coin pour l'agrandir, ou sur un côté pour la recadrer. La barre au-dessus : « Modifier » (zoomer, déplacer la photo dans son cadre, la faire pivoter), « Recadrer » (choisir la partie à garder), « Tourner » (un quart de tour), « Entière » (revoir toute la photo), « Éclaircir », « Échanger » avec une autre photo, « Dupliquer », passer devant ou derrière, ou supprimer. Un petit triangle jaune signale une photo qui risque d'être floue ou trop sombre à l'impression."
       },
       "pageTools": {
         "title": "Les outils de la page",
-        "body": "Sur le bord de chaque page : changer la mise en page (combien de photos et comment elles sont disposées), ajouter une zone de texte, ou supprimer la page."
+        "body": "Sur le bord de chaque page : changer la mise en page (combien de photos et comment elles sont disposées), ajouter une zone de texte, ajouter une page vide juste après, ou supprimer la page."
       },
       "pageNav": {
         "title": "Passer d'une page à l'autre",
-        "body": "Utilisez ces flèches pour aller d'une double page à la suivante."
+        "body": "Utilisez ces flèches pour aller d'une double page à la suivante, ou « Début » et « Fin ». « Toutes » montre toutes les pages d'un coup : faites-en glisser une pour changer l'ordre des pages."
       },
       "pageCount": {
         "title": "Le nombre de pages",
         "body": "Besoin de plus ou de moins de pages ? Changez le total ici : l'album est recomposé automatiquement."
+      },
+      "regenerate": {
+        "title": "Régénérer l'album",
+        "body": "Pour repartir de zéro : l'album est recréé automatiquement à partir de vos photos. Attention, toutes vos modifications sur les pages sont alors supprimées (on vous le redemande avant)."
+      },
+      "backToPhotos": {
+        "title": "Retour aux photos",
+        "body": "Revenez à la liste de toutes vos photos pour en ajouter ou en retirer, puis recréer l'album à partir d'elles."
       },
       "rearrange": {
         "title": "Réorganiser les photos",
@@ -1270,8 +1279,8 @@
       },
       "front": {
         "title": "La couverture avant",
-        "body": "Cliquez sur le titre pour changer sa police, sa taille ou son texte (double-cliquez pour l'écrire directement). Faites glisser chaque élément pour le déplacer et tirez sur ses coins pour le redimensionner.",
-        "bodyTouch": "Touchez le titre pour changer sa police, sa taille ou son texte (touchez-le deux fois pour l'écrire directement). Faites glisser chaque élément du doigt pour le déplacer et tirez sur son coin pour le redimensionner."
+        "body": "Cliquez sur le titre pour changer sa police ou son texte (double-cliquez pour l'écrire directement) : sa taille s'adapte toute seule à son cadre, sur une seule ligne quand c'est possible. Faites glisser chaque élément pour le déplacer et tirez sur ses coins pour le redimensionner.",
+        "bodyTouch": "Touchez le titre pour changer sa police ou son texte (touchez-le deux fois pour l'écrire directement) : sa taille s'adapte toute seule à son cadre, sur une seule ligne quand c'est possible. Faites glisser chaque élément du doigt pour le déplacer et tirez sur son coin pour le redimensionner."
       },
       "spine": {
         "title": "La reliure",
@@ -1283,7 +1292,11 @@
       },
       "panel": {
         "title": "Les réglages",
-        "body": "Quand vous cliquez sur un élément, ses réglages apparaissent ici. Exemple avec le titre, sélectionné pour vous : couleurs du fond et du texte, texte du titre, police, taille, et « Replacer » pour le remettre à sa place. En bas, ajoutez un texte ou une image. Tout changement apparaît aussitôt sur la couverture."
+        "body": "Quand vous cliquez sur un élément, ses réglages apparaissent ici. Exemple avec le titre, sélectionné pour vous : couleurs du fond et du texte, texte du titre, police, taille, et « Replacer » pour le remettre à sa place. Tout changement apparaît aussitôt sur la couverture."
+      },
+      "add": {
+        "title": "Ajouter des éléments",
+        "body": "Ajoutez un texte, une image (depuis votre ordinateur, votre téléphone ou Google Photos), des icônes (de grands dessins à poser sur la couverture), ou une silhouette : une de vos photos transformée en ombre d'une seule couleur, idéale avec des personnes en entier sur un fond simple."
       },
       "next": {
         "title": "Étape suivante",

@@ -534,7 +534,7 @@ export function CoverEditorPanel({
           there's nothing in it (the spine, in the album editor). */}
       {(!onSpine ||
         (addSpineText && (textButtons || cover.spine_title_hidden || (cover.spine_logo_image && cover.spine_logo_hidden) || (cover.spine_title_caption_divider && cover.spine_divider_hidden)))) && (
-      <div className={section}>
+      <div className={section} data-tour="cover-add">
         <SmallLabel>{t("coverPanel.add")}</SmallLabel>
         <div className="grid grid-cols-3 gap-1.5">
           {!onSpine && (

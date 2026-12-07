@@ -13,6 +13,8 @@ export const EDITOR_TOUR = [
   { key: "pageTools", target: '[data-tour="page-tools"]', prepare: (ctx) => ctx.showPhoto() },
   { key: "pageNav", target: '[data-tour="page-nav"]' },
   { key: "pageCount", target: `[data-testid="${TID.editorChangePageCount}"]` },
+  { key: "regenerate", target: '[data-testid="editor-regenerate"]' },
+  { key: "backToPhotos", target: '[data-tour="back-to-photos"]' },
   { key: "rearrange", target: '[data-tour="rearrange"]' },
   { key: "gallery", target: '[data-testid="photo-gallery"]' },
   { key: "addPhotos", target: '[data-tour="add-photos"]' },
@@ -29,6 +31,8 @@ export const COVER_TOUR = [
   { key: "back", target: '[data-testid="cover-back"]' },
   // The title gets selected, so its settings show in the panel.
   { key: "panel", target: '[data-tour="cover-panel"]', prepare: (ctx) => ctx.selectTitle() },
+  // Its "Add" part shows while something is selected.
+  { key: "add", target: '[data-tour="cover-add"]', prepare: (ctx) => ctx.selectTitle() },
   { key: "next", target: '[data-tour="wizard-continue"]' },
   { key: "help", target: '[data-tour="tour-help"]' },
 ];

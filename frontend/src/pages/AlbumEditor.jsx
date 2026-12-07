@@ -98,6 +98,13 @@ export default function AlbumEditor() {
   // first. Edits waiting are saved before (nothing lost if it's refused).
   const confirm = useConfirm();
   const regeneratingRef = useRef(false);
+  // Back to the album's photos (the creation's last step): add or remove
+  // some, then make the album again from them. Edits waiting are saved.
+  const backToPhotos = async () => {
+    await saver.save();
+    nav(`/create?albumId=${id}`);
+  };
+
   const regenerateAlbum = async () => {
     if (!(await confirm({ message: t("regenerate.confirm"), confirmLabel: t("regenerate.confirmLabel") }))) return;
     await saver.save();
@@ -1010,6 +1017,18 @@ export default function AlbumEditor() {
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
         {/* Zone du Livre */}
         <div className="flex flex-col items-center pt-2">
+          {!album.was_ordered && (
+            <div className="w-full max-w-2xl mb-2">
+              <button
+                onClick={backToPhotos}
+                data-testid="editor-back-to-photos"
+                data-tour="back-to-photos"
+                className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-[color:var(--muted)] hover:text-[color:var(--ink)] transition-colors"
+              >
+                <ChevronLeft size={14} /> {t("albumEditor.backToPhotos")}
+              </button>
+            </div>
+          )}
           <div className="w-full max-w-2xl mb-4 flex items-center justify-between">
             <h1 className="font-serif-display text-2xl truncate">{album.title}</h1>
             <TourHelpButton onClick={tour.start} className="shrink-0 ml-4" />
