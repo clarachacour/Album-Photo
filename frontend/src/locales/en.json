@@ -642,12 +642,13 @@
       "button": "See all the pages and change their order",
       "short": "All pages",
       "title": "All the pages",
-      "hint": "{{count}} pages. Drag a page to another place to change the order, or click a page to open it.",
+      "hint": "{{count}} pages. To change the order, drag a page (by its number or an edge). Drag a photo onto another page to move it there, or onto a photo to swap them. Click a page to open it.",
       "hintReadOnly": "{{count}} pages. Click a page to open it.",
       "open": "Open page {{page}}",
       "close": "Close"
     },
-    "backToPhotos": "Back to photos"
+    "backToPhotos": "Back to photos",
+    "backToPhotosConfirm": "Go back to your photos? You'll be able to add or remove some. Your changes are saved and stay as they are as long as you don't make the album again. Careful: if you then click \"Create Album\", the album will be made again automatically from your photos and all your changes to the pages will be deleted (the first page, the cover and your photos are kept)."
   },
   "toolbars": {
     "editPhoto": "Edit the photo: crop, zoom, turn",

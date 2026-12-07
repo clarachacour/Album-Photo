@@ -96,11 +96,12 @@ export default function AlbumEditor() {
   // "Regenerate the album": every page after the title made again from the
   // photos, as at its creation — what was changed here is lost, so asked
   // first. Edits waiting are saved before (nothing lost if it's refused).
-  const confirm = useConfirm();
   const regeneratingRef = useRef(false);
+  const confirm = useConfirm();
   // Back to the album's photos (the creation's last step): add or remove
   // some, then make the album again from them. Edits waiting are saved.
   const backToPhotos = async () => {
+    if (!(await confirm({ message: t("albumEditor.backToPhotosConfirm"), confirmLabel: t("albumEditor.backToPhotos") }))) return;
     await saver.save();
     nav(`/create?albumId=${id}`);
   };
@@ -1539,6 +1540,13 @@ export default function AlbumEditor() {
           onReorder={(pages) => {
             setSelected(null);
             setAlbum((prev) => (prev ? { ...prev, pages } : prev));
+          }}
+          // A photo carried to another page: moved there, or swapped with
+          // the photo it's dropped on (undoable too).
+          onMovePhoto={(src, itemId, tgt, point) => moveItemToPage(src, itemId, tgt, point)}
+          onSwapPhotos={(src, itemId, tgt, tgtItem) => {
+            setSelected(null);
+            swapItemsAcrossPages(src, itemId, tgt, tgtItem);
           }}
           onOpenPage={(i) => {
             setShowOverview(false);

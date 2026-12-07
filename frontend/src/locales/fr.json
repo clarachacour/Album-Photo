@@ -642,12 +642,13 @@
       "button": "Voir toutes les pages et changer leur ordre",
       "short": "Toutes",
       "title": "Toutes les pages",
-      "hint": "{{count}} pages. Faites glisser une page à un autre endroit pour changer l'ordre, ou cliquez sur une page pour l'ouvrir.",
+      "hint": "{{count}} pages. Pour changer l'ordre, faites glisser une page (par son numéro ou par un bord). Faites glisser une photo sur une autre page pour l'y déplacer, ou sur une photo pour les échanger. Cliquez sur une page pour l'ouvrir.",
       "hintReadOnly": "{{count}} pages. Cliquez sur une page pour l'ouvrir.",
       "open": "Ouvrir la page {{page}}",
       "close": "Fermer"
     },
-    "backToPhotos": "Retour aux photos"
+    "backToPhotos": "Retour aux photos",
+    "backToPhotosConfirm": "Retourner à vos photos ? Vous pourrez en ajouter ou en retirer. Vos modifications sont enregistrées et restent telles quelles tant que vous ne recréez pas l'album. Attention : si vous cliquez ensuite sur « Créer l'album », l'album sera recréé automatiquement à partir de vos photos et toutes vos modifications sur les pages seront supprimées (la première page, la couverture et vos photos sont gardées)."
   },
   "toolbars": {
     "editPhoto": "Modifier la photo : recadrer, zoomer, tourner",
