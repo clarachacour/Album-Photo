@@ -16,6 +16,10 @@ export async function initMonitoring() {
       // Errors thrown by scripts that aren't ours: the Vercel toolbar on
       // preview deployments (vercel.live) and browser extensions.
       denyUrls: [/vercel\.live/i, /^(chrome|moz|safari|safari-web)-extension:\/\//i],
+      // The script Instagram's (and Facebook's) in-app browser adds to every
+      // page on iPhone: it fails when it calls the app (sendDataToNative,
+      // sendPageHideMessage), not ours, and harmless for the visitor.
+      ignoreErrors: [/window\.webkit\.messageHandlers/, /sendDataToNative|sendPageHideMessage/],
       // The print page's address carries a login token.
       beforeSend(event) {
         if (event.request?.url) event.request.url = event.request.url.split("?")[0];
