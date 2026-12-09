@@ -529,40 +529,6 @@ export default function AlbumEditor() {
   // While an item is moved: the equal spaces to mark (see spacingGuides).
   const [spacingMarks, setSpacingMarks] = useState(null); // { pageIdx, marks: [{ axis, from, to, at }] } | null
   const [placingPhotoId, setPlacingPhotoId] = useState(null); // gallery photo armed for click-to-place
-  // Photos chosen one by one in the gallery for new pages, in that order
-  // (null: not choosing).
-  const [pickedIds, setPickedIds] = useState(null);
-  const [addingPages, setAddingPages] = useState(false);
-  const togglePicked = (photoId) =>
-    setPickedIds((prev) => (prev || []).includes(photoId) ? prev.filter((x) => x !== photoId) : [...(prev || []), photoId]);
-  // The chosen photos laid out on new pages, in the order chosen (by the
-  // server, like the automatic layout), added at the end of the album —
-  // undoable like any edit — and shown.
-  const addPickedPages = async () => {
-    if (!pickedIds?.length) return;
-    setAddingPages(true);
-    try {
-      const { data } = await api.post(`/albums/${id}/pages-from-photos`, { photo_ids: pickedIds });
-      const newPages = data.pages || [];
-      const start = (album?.pages || []).length;
-      if (start + newPages.length > MAX_ALBUM_PAGES) {
-        toast.error(t("albumEditor.pickedTooMany", { max: MAX_ALBUM_PAGES }));
-        return;
-      }
-      setAlbum((prev) => (prev ? { ...prev, pages: [...(prev.pages || []), ...newPages] } : prev));
-      setPickedIds(null);
-      setSelected(null);
-      toast.success(t("albumEditor.pickedAdded", { count: newPages.length }));
-      setTimeout(() => {
-        bookRef.current?.goTo(viewForPage(start));
-        document.querySelector('[data-tour="book"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 50);
-    } catch (err) {
-      toast.error(err?.response?.data?.detail || t("albumEditor.pickedFailed"));
-    } finally {
-      setAddingPages(false);
-    }
-  };
 
   // A click anywhere outside the book and its tools (or Escape) clears
   // the selection — page item or cover piece.
@@ -1378,45 +1344,7 @@ export default function AlbumEditor() {
           {album.photos && album.photos.length > 0 && (
             <div className="w-full mt-8 max-w-4xl">
               <div className="eyebrow mb-3 text-center">{t(isTouchScreen() ? "albumEditor.allYourPhotosTouch" : "albumEditor.allYourPhotos")}</div>
-              {!album.was_ordered && (
-                <div className="flex flex-wrap items-center justify-center gap-2 mb-3" data-testid="pick-bar">
-                  {pickedIds ? (
-                    <>
-                      <span className="text-sm text-ink/80">{t("albumEditor.pickedCount", { count: pickedIds.length })}</span>
-                      <button
-                        onClick={addPickedPages}
-                        disabled={!pickedIds.length || addingPages}
-                        data-testid="pick-add-pages"
-                        className="inline-flex items-center gap-2 bg-[color:var(--ink)] text-[color:var(--paper)] px-4 py-2 text-xs font-semibold tracking-widest uppercase hover:bg-[color:var(--coral)] transition-colors disabled:opacity-40"
-                      >
-                        {addingPages ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} {t("albumEditor.pickedAdd")}
-                      </button>
-                      <button
-                        onClick={() => setPickedIds(null)}
-                        data-testid="pick-cancel"
-                        className="px-4 py-2 border border-ink/30 text-xs font-semibold tracking-widest uppercase hover:border-[color:var(--ink)]"
-                      >
-                        {t("common.cancel")}
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        setPlacingPhotoId(null);
-                        setPickedIds([]);
-                      }}
-                      data-testid="pick-start"
-                      className="inline-flex items-center gap-2 px-4 py-2 border border-ink/30 text-xs font-semibold tracking-widest uppercase hover:border-[color:var(--ink)]"
-                    >
-                      <Plus size={14} /> {t("albumEditor.pickedStart")}
-                    </button>
-                  )}
-                </div>
-              )}
-              {pickedIds && <p className="text-xs text-center text-[color:var(--coral)] mb-2 font-semibold">{t("albumEditor.pickedHint")}</p>}
               <PhotoGallery
-                picked={pickedIds}
-                onTogglePick={togglePicked}
                 photos={sortedAlbumPhotos}
                 placedPhotoIds={new Set((album.pages || []).flatMap((pg) => (pg.items || []).filter((it) => it.type === "photo").map((it) => it.photo_id)))}
                 selectedPhotoId={placingPhotoId}

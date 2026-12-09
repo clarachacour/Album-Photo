@@ -375,9 +375,7 @@
   "photoGallery": {
     "clickToPlace": "Cliquez sur un emplacement de n'importe quelle page pour y placer cette photo",
     "clickToCancel": "Cliquez sur une page pour la placer — cliquez ici à nouveau pour annuler",
-    "dragOrClick": "Cliquez pour la placer sur une page, ou glissez-la",
-    "pickAdd": "Cliquez pour l'ajouter à la suite",
-    "pickRemove": "Cliquez pour la retirer"
+    "dragOrClick": "Cliquez pour la placer sur une page, ou glissez-la"
   },
   "layoutPicker": {
     "title": "Choisir une mise en page",
@@ -650,16 +648,7 @@
       "close": "Fermer"
     },
     "backToPhotos": "Retour aux photos",
-    "backToPhotosConfirm": "Retourner à vos photos ? Vous pourrez en ajouter ou en retirer. Vos modifications sont enregistrées et restent telles quelles tant que vous ne recréez pas l'album. Attention : si vous cliquez ensuite sur « Créer l'album », l'album sera recréé automatiquement à partir de vos photos et toutes vos modifications sur les pages seront supprimées (la première page, la couverture et vos photos sont gardées).",
-    "pickedStart": "Choisir des photos pour de nouvelles pages",
-    "pickedHint": "Cliquez sur les photos dans l'ordre où vous les voulez. Cliquez à nouveau sur une photo pour la retirer.",
-    "pickedCount_one": "{{count}} photo choisie",
-    "pickedCount_other": "{{count}} photos choisies",
-    "pickedAdd": "Ajouter sur de nouvelles pages",
-    "pickedAdded_one": "{{count}} page ajoutée à la fin de l'album",
-    "pickedAdded_other": "{{count}} pages ajoutées à la fin de l'album",
-    "pickedTooMany": "L'album dépasserait {{max}} pages : choisissez moins de photos.",
-    "pickedFailed": "Les pages n'ont pas pu être ajoutées. Réessayez."
+    "backToPhotosConfirm": "Retourner à vos photos ? Vous pourrez en ajouter ou en retirer. Vos modifications sont enregistrées et restent telles quelles tant que vous ne recréez pas l'album. Attention : si vous cliquez ensuite sur « Créer l'album », l'album sera recréé automatiquement à partir de vos photos et toutes vos modifications sur les pages seront supprimées (la première page, la couverture et vos photos sont gardées)."
   },
   "toolbars": {
     "editPhoto": "Modifier la photo : recadrer, zoomer, tourner",
@@ -1259,8 +1248,8 @@
       },
       "gallery": {
         "title": "Toutes vos photos",
-        "body": "Toutes les photos envoyées, y compris celles que l'IA n'a pas utilisées (sans coche). Cliquez sur une photo puis sur un cadre de la page pour la placer, ou faites-la glisser directement sur la page. Avec « Choisir des photos pour de nouvelles pages », cliquez sur des photos dans l'ordre voulu : elles sont mises en page sur de nouvelles pages à la fin de l'album.",
-        "bodyTouch": "Toutes les photos envoyées, y compris celles que l'IA n'a pas utilisées (sans coche). Touchez une photo, puis touchez un cadre ou un endroit de la page pour la placer. Appuyez longuement sur une photo pour la voir en grand. Avec « Choisir des photos pour de nouvelles pages », touchez des photos dans l'ordre voulu : elles sont mises en page sur de nouvelles pages à la fin de l'album."
+        "body": "Toutes les photos envoyées, y compris celles que l'IA n'a pas utilisées (sans coche). Cliquez sur une photo puis sur un cadre de la page pour la placer, ou faites-la glisser directement sur la page.",
+        "bodyTouch": "Toutes les photos envoyées, y compris celles que l'IA n'a pas utilisées (sans coche). Touchez une photo, puis touchez un cadre ou un endroit de la page pour la placer. Appuyez longuement sur une photo pour la voir en grand."
       },
       "addPhotos": {
         "title": "Ajouter d'autres photos",

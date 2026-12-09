@@ -375,9 +375,7 @@
   "photoGallery": {
     "clickToPlace": "Click a spot on any page to place this photo",
     "clickToCancel": "Click a page to place it — click here again to cancel",
-    "dragOrClick": "Click to place on a page, or drag it there",
-    "pickAdd": "Click to add it next",
-    "pickRemove": "Click to remove it"
+    "dragOrClick": "Click to place on a page, or drag it there"
   },
   "layoutPicker": {
     "title": "Choose a layout",
@@ -650,16 +648,7 @@
       "close": "Close"
     },
     "backToPhotos": "Back to photos",
-    "backToPhotosConfirm": "Go back to your photos? You'll be able to add or remove some. Your changes are saved and stay as they are as long as you don't make the album again. Careful: if you then click \"Create Album\", the album will be made again automatically from your photos and all your changes to the pages will be deleted (the first page, the cover and your photos are kept).",
-    "pickedStart": "Choose photos for new pages",
-    "pickedHint": "Click the photos in the order you want them. Click a photo again to remove it.",
-    "pickedCount_one": "{{count}} photo chosen",
-    "pickedCount_other": "{{count}} photos chosen",
-    "pickedAdd": "Add on new pages",
-    "pickedAdded_one": "{{count}} page added at the end of the album",
-    "pickedAdded_other": "{{count}} pages added at the end of the album",
-    "pickedTooMany": "The album would go over {{max}} pages: choose fewer photos.",
-    "pickedFailed": "The pages couldn't be added. Please try again."
+    "backToPhotosConfirm": "Go back to your photos? You'll be able to add or remove some. Your changes are saved and stay as they are as long as you don't make the album again. Careful: if you then click \"Create Album\", the album will be made again automatically from your photos and all your changes to the pages will be deleted (the first page, the cover and your photos are kept)."
   },
   "toolbars": {
     "editPhoto": "Edit the photo: crop, zoom, turn",
@@ -1259,8 +1248,8 @@
       },
       "gallery": {
         "title": "All your photos",
-        "body": "Every photo you uploaded, including the ones the AI didn't use (no check mark). Click a photo then a frame on the page to place it, or drag it straight onto the page. With \"Choose photos for new pages\", click photos in the order you want: they're laid out on new pages at the end of the album.",
-        "bodyTouch": "Every photo you uploaded, including the ones the AI didn't use (no check mark). Tap a photo, then tap a frame or a spot on the page to place it. Press and hold a photo to see it larger. With \"Choose photos for new pages\", tap photos in the order you want: they're laid out on new pages at the end of the album."
+        "body": "Every photo you uploaded, including the ones the AI didn't use (no check mark). Click a photo then a frame on the page to place it, or drag it straight onto the page.",
+        "bodyTouch": "Every photo you uploaded, including the ones the AI didn't use (no check mark). Tap a photo, then tap a frame or a spot on the page to place it. Press and hold a photo to see it larger."
       },
       "addPhotos": {
         "title": "Add more photos",
