@@ -375,7 +375,8 @@
   "photoGallery": {
     "clickToPlace": "Click a spot on any page to place this photo",
     "clickToCancel": "Click a page to place it — click here again to cancel",
-    "dragOrClick": "Click to place on a page, or drag it there"
+    "dragOrClick": "Click to place on a page, or drag it there",
+    "clickToPlaceMany": "{{count}} photos chosen: click a page to place them on it"
   },
   "layoutPicker": {
     "title": "Choose a layout",
@@ -648,7 +649,12 @@
       "close": "Close"
     },
     "backToPhotos": "Back to photos",
-    "backToPhotosConfirm": "Go back to your photos? You'll be able to add or remove some. Your changes are saved and stay as they are as long as you don't make the album again. Careful: if you then click \"Create Album\", the album will be made again automatically from your photos and all your changes to the pages will be deleted (the first page, the cover and your photos are kept)."
+    "backToPhotosConfirm": "Go back to your photos? You'll be able to add or remove some. Your changes are saved and stay as they are as long as you don't make the album again. Careful: if you then click \"Create Album\", the album will be made again automatically from your photos and all your changes to the pages will be deleted (the first page, the cover and your photos are kept).",
+    "placeManyDone_one": "{{count}} photo placed on the page",
+    "placeManyDone_other": "{{count}} photos placed on the page",
+    "placeManySome_one": "{{count}} photo placed (4 photos at most per page): click another page for the {{left}} left",
+    "placeManySome_other": "{{count}} photos placed (4 photos at most per page): click another page for the {{left}} left",
+    "placeManyFull": "This page already has 4 photos: choose another page."
   },
   "toolbars": {
     "editPhoto": "Edit the photo: crop, zoom, turn",
@@ -1248,8 +1254,8 @@
       },
       "gallery": {
         "title": "All your photos",
-        "body": "Every photo you uploaded, including the ones the AI didn't use (no check mark). Click a photo then a frame on the page to place it, or drag it straight onto the page.",
-        "bodyTouch": "Every photo you uploaded, including the ones the AI didn't use (no check mark). Tap a photo, then tap a frame or a spot on the page to place it. Press and hold a photo to see it larger."
+        "body": "Every photo you uploaded, including the ones the AI didn't use (no check mark). Click a photo then a frame on the page to place it, or drag it straight onto the page. To place several at once, click several photos, then a page (4 photos at most per page).",
+        "bodyTouch": "Every photo you uploaded, including the ones the AI didn't use (no check mark). Tap a photo, then tap a frame or a spot on the page to place it. Press and hold a photo to see it larger. To place several at once, tap several photos, then a page (4 photos at most per page)."
       },
       "addPhotos": {
         "title": "Add more photos",

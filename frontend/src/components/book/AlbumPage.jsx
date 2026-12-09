@@ -49,6 +49,9 @@ export function AlbumPage({
   onInsertPageAfter, // adds a blank page right after this one
   placingPhotoId,
   onPhotoPlaced,
+  // Several gallery photos chosen: a click on the page puts them all on it.
+  placingMany = false,
+  onPlaceMany,
   selectedItemId,
   cropMode = false,
   onEnterCrop,
@@ -149,6 +152,10 @@ export function AlbumPage({
       else onSwapAction && onSwapAction(pageIndex, null, { x: nx, y: ny });
       return;
     }
+    if (placingMany) {
+      onPlaceMany && onPlaceMany();
+      return;
+    }
     if (placingPhotoId) {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
@@ -187,7 +194,7 @@ export function AlbumPage({
       ref={containerRef}
       data-tour-page={pageIndex}
       data-tour-selected={items.some((it) => it.id === selectedItemId) || undefined}
-      className={`relative w-full ${aspect} ${plainWhite ? "bg-white" : "bg-[color:var(--paper)]"} ${placingText ? "cursor-text" : ""} ${placingPhotoId ? "cursor-copy" : ""}`}
+      className={`relative w-full ${aspect} ${plainWhite ? "bg-white" : "bg-[color:var(--paper)]"} ${placingText ? "cursor-text" : ""} ${placingPhotoId || placingMany ? "cursor-copy" : ""}`}
       style={{ containerType: "inline-size" }}
       onDragOver={handleDragOver}
       onDrop={handleDrop}

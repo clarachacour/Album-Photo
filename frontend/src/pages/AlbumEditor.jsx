@@ -25,6 +25,7 @@ import PageOverview from "@/components/editor/PageOverview";
 import { cryptoRandom } from "@/lib/cryptoRandom";
 import { MAX_ALBUM_PAGES } from "@/lib/pricing";
 import { fitItemToPhoto, placeInSlot } from "@/lib/photoFit";
+import { placePhotosOnPage } from "@/lib/placeMany";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useGuidedTour, TourHelpButton } from "@/components/tour/GuidedTour";
 import { editableContent, useAlbumSaving } from "@/hooks/useAlbumSaving";
@@ -528,7 +529,33 @@ export default function AlbumEditor() {
   const [sizeMatch, setSizeMatch] = useState(null); // { itemId, pageIdx, matches: [{ id, pageIndex, kind }] } | null
   // While an item is moved: the equal spaces to mark (see spacingGuides).
   const [spacingMarks, setSpacingMarks] = useState(null); // { pageIdx, marks: [{ axis, from, to, at }] } | null
-  const [placingPhotoId, setPlacingPhotoId] = useState(null); // gallery photo armed for click-to-place
+  // Gallery photos chosen to be placed (in the order chosen): one goes into
+  // the frame or the spot clicked, several onto the page clicked.
+  const [placingIds, setPlacingIds] = useState([]);
+  const placingPhotoId = placingIds.length === 1 ? placingIds[0] : null;
+  const togglePlacing = (photoId) => setPlacingIds((prev) => (prev.includes(photoId) ? prev.filter((x) => x !== photoId) : [...prev, photoId]));
+  // Several chosen photos put on one page (see placePhotosOnPage); those
+  // that don't fit (4 photos at most) stay chosen, for another page.
+  const placeManyOnPage = (pageIdx) => {
+    const page = album?.pages?.[pageIdx];
+    if (!page) return;
+    const chosen = placingIds.map((pid) => album.photos?.find((p) => p.id === pid)).filter(Boolean);
+    const { page: next, placed } = placePhotosOnPage(page, chosen, album.photos, album.orientation);
+    if (!placed) {
+      toast.error(t("albumEditor.placeManyFull"));
+      return;
+    }
+    setAlbum((prev) => {
+      if (!prev) return prev;
+      const newPages = [...prev.pages];
+      newPages[pageIdx] = next;
+      return { ...prev, pages: newPages };
+    });
+    setSelected(null);
+    const left = placingIds.slice(placed);
+    setPlacingIds(left);
+    toast.success(left.length ? t("albumEditor.placeManySome", { count: placed, left: left.length }) : t("albumEditor.placeManyDone", { count: placed }));
+  };
 
   // A click anywhere outside the book and its tools (or Escape) clears
   // the selection — page item or cover piece.
@@ -1208,7 +1235,9 @@ export default function AlbumEditor() {
             onDeletePage={deletePage}
             onInsertPageAfter={insertBlankPageAfter}
             placingPhotoId={placingPhotoId}
-            onPhotoPlaced={() => setPlacingPhotoId(null)}
+            onPhotoPlaced={() => setPlacingIds([])}
+            placingMany={placingIds.length > 1}
+            onPlaceMany={placeManyOnPage}
             selectedId={selected?.item?.id}
             cropMode={cropMode}
             onEnterCrop={(itemId) => setCropMode(true)}
@@ -1347,8 +1376,8 @@ export default function AlbumEditor() {
               <PhotoGallery
                 photos={sortedAlbumPhotos}
                 placedPhotoIds={new Set((album.pages || []).flatMap((pg) => (pg.items || []).filter((it) => it.type === "photo").map((it) => it.photo_id)))}
-                selectedPhotoId={placingPhotoId}
-                onSelectPhoto={setPlacingPhotoId}
+                selectedPhotoIds={placingIds}
+                onToggle={togglePlacing}
               />
             </div>
           )}

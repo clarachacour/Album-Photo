@@ -48,6 +48,8 @@ export function BookRenderer({
   onInsertPageAfter,
   placingPhotoId,
   onPhotoPlaced,
+  placingMany,
+  onPlaceMany,
   selectedId,
   cropMode,
   onEnterCrop,
@@ -164,6 +166,8 @@ export function BookRenderer({
         brighteningItemId={brighteningItemId}
         placingPhotoId={placingPhotoId}
         onPhotoPlaced={onPhotoPlaced}
+        placingMany={placingMany}
+        onPlaceMany={onPlaceMany && (() => onPlaceMany(i))}
         onApplyLayout={(patternName) => onApplyLayout(i, patternName)}
         onDeletePage={() => onDeletePage(i)}
         onInsertPageAfter={onInsertPageAfter && (() => onInsertPageAfter(i))}

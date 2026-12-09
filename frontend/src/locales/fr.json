@@ -375,7 +375,8 @@
   "photoGallery": {
     "clickToPlace": "Cliquez sur un emplacement de n'importe quelle page pour y placer cette photo",
     "clickToCancel": "Cliquez sur une page pour la placer — cliquez ici à nouveau pour annuler",
-    "dragOrClick": "Cliquez pour la placer sur une page, ou glissez-la"
+    "dragOrClick": "Cliquez pour la placer sur une page, ou glissez-la",
+    "clickToPlaceMany": "{{count}} photos choisies : cliquez sur une page pour les y placer"
   },
   "layoutPicker": {
     "title": "Choisir une mise en page",
@@ -648,7 +649,12 @@
       "close": "Fermer"
     },
     "backToPhotos": "Retour aux photos",
-    "backToPhotosConfirm": "Retourner à vos photos ? Vous pourrez en ajouter ou en retirer. Vos modifications sont enregistrées et restent telles quelles tant que vous ne recréez pas l'album. Attention : si vous cliquez ensuite sur « Créer l'album », l'album sera recréé automatiquement à partir de vos photos et toutes vos modifications sur les pages seront supprimées (la première page, la couverture et vos photos sont gardées)."
+    "backToPhotosConfirm": "Retourner à vos photos ? Vous pourrez en ajouter ou en retirer. Vos modifications sont enregistrées et restent telles quelles tant que vous ne recréez pas l'album. Attention : si vous cliquez ensuite sur « Créer l'album », l'album sera recréé automatiquement à partir de vos photos et toutes vos modifications sur les pages seront supprimées (la première page, la couverture et vos photos sont gardées).",
+    "placeManyDone_one": "{{count}} photo placée sur la page",
+    "placeManyDone_other": "{{count}} photos placées sur la page",
+    "placeManySome_one": "{{count}} photo placée (4 photos au plus par page) : cliquez sur une autre page pour les {{left}} restantes",
+    "placeManySome_other": "{{count}} photos placées (4 photos au plus par page) : cliquez sur une autre page pour les {{left}} restantes",
+    "placeManyFull": "Cette page a déjà 4 photos : choisissez une autre page."
   },
   "toolbars": {
     "editPhoto": "Modifier la photo : recadrer, zoomer, tourner",
@@ -1248,8 +1254,8 @@
       },
       "gallery": {
         "title": "Toutes vos photos",
-        "body": "Toutes les photos envoyées, y compris celles que l'IA n'a pas utilisées (sans coche). Cliquez sur une photo puis sur un cadre de la page pour la placer, ou faites-la glisser directement sur la page.",
-        "bodyTouch": "Toutes les photos envoyées, y compris celles que l'IA n'a pas utilisées (sans coche). Touchez une photo, puis touchez un cadre ou un endroit de la page pour la placer. Appuyez longuement sur une photo pour la voir en grand."
+        "body": "Toutes les photos envoyées, y compris celles que l'IA n'a pas utilisées (sans coche). Cliquez sur une photo puis sur un cadre de la page pour la placer, ou faites-la glisser directement sur la page. Pour en placer plusieurs d'un coup, cliquez sur plusieurs photos, puis sur une page (4 photos au plus par page).",
+        "bodyTouch": "Toutes les photos envoyées, y compris celles que l'IA n'a pas utilisées (sans coche). Touchez une photo, puis touchez un cadre ou un endroit de la page pour la placer. Appuyez longuement sur une photo pour la voir en grand. Pour en placer plusieurs d'un coup, touchez plusieurs photos, puis une page (4 photos au plus par page)."
       },
       "addPhotos": {
         "title": "Ajouter d'autres photos",
