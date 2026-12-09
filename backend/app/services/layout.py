@@ -140,7 +140,7 @@ def frame_for(slot: dict, photo: dict, page_aspect_wh: float) -> dict:
     return fit_box_to_photo(slot, aspect, page_aspect_wh)
 
 
-def deterministic_layout(photos: List[dict], orientation: str, pattern_start_idx: int = 0, content_pages_budget: Optional[int] = None) -> List[dict]:
+def deterministic_layout(photos: List[dict], orientation: str, pattern_start_idx: int = 0, content_pages_budget: Optional[int] = None, keep_order: bool = False) -> List[dict]:
     """Lays photos out on pages, in order, choosing for each page the
     template (for this page orientation, see layout_templates.json) that
     the next photos fill best: portrait photos go to tall frames, landscape
@@ -161,6 +161,10 @@ def deterministic_layout(photos: List[dict], orientation: str, pattern_start_idx
     remaining page, guaranteeing the exact target whenever there are at
     least as many photos as pages to fill. pattern_start_idx is no longer
     used (kept for callers).
+
+    keep_order: the photos are laid out exactly in the order given (photos
+    chosen one by one for new pages): each page takes the next ones, none
+    picked from further on.
     """
     templates = templates_for(orientation)
     # A4/A5 share the same aspect ratio (ISO 216) — only orientation matters here.
@@ -200,7 +204,7 @@ def deterministic_layout(photos: List[dict], orientation: str, pattern_start_idx
 
     COUNT_WEIGHT = 0.12  # per photo away from the count the remaining pages need
     REPEAT_PENALTY = {1: 0.30, 2: 0.15, 3: 0.08}  # template used 1, 2, 3 pages ago
-    LOOKAHEAD_EXTRA = 4  # how many extra upcoming photos to consider per page, for better shape matches
+    LOOKAHEAD_EXTRA = 0 if keep_order else 4  # how many extra upcoming photos to consider per page, for better shape matches
     pages: List[dict] = []
     remaining = list(photos)
     while remaining:

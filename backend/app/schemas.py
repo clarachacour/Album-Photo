@@ -241,6 +241,10 @@ class RepackPagesInput(BaseModel):
     target_pages: int = Field(gt=0, le=MAX_ALBUM_PAGES)
     keep_first_pages: int = Field(ge=0, default=0, le=MAX_ALBUM_PAGES)  # e.g. 40 — pages the person already hand-edited and doesn't want touched
 
+class PagesFromPhotosInput(BaseModel):
+    photo_ids: List[str] = Field(min_length=1, max_length=600)  # in the order chosen
+
+
 class OrderFeedbackInput(BaseModel):
     comment: str = Field(min_length=1, max_length=2000)
 

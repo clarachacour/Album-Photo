@@ -21,7 +21,7 @@ from app.core.auth import (
     is_admin,
 )
 from app.db import db
-from app.schemas import MAX_ALBUM_PAGES, AlbumCreate, AlbumUpdate, RepackPagesInput
+from app.schemas import MAX_ALBUM_PAGES, AlbumCreate, AlbumUpdate, PagesFromPhotosInput, RepackPagesInput
 from app.services.activity import count_album_started, mark_step
 from app.services.albums import reject_if_ordered
 from app.services.layout import (
@@ -229,6 +229,24 @@ async def delete_album(album_id: str, user: dict = Depends(get_current_user)):
     result = await db.albums.delete_one({"id": album_id, "user_id": user["id"]})
     await db.photos.update_many({"album_id": album_id}, {"$set": {"is_deleted": True}})
     return {"deleted": result.deleted_count}
+
+@router.post("/albums/{album_id}/pages-from-photos")
+async def pages_from_photos(album_id: str, data: PagesFromPhotosInput, user: dict = Depends(get_current_user)):
+    """New pages for photos chosen one by one in the editor, laid out in the
+    order chosen (as the automatic layout would, without reordering them).
+    Only returned: the editor adds them to the album (undoable, saved with
+    the rest)."""
+    album = await db.albums.find_one({"id": album_id, "user_id": user["id"]}, {"_id": 0, "orientation": 1})
+    if not album:
+        raise HTTPException(status_code=404, detail="Album not found")
+    await reject_if_ordered(album_id)
+    ids = list(dict.fromkeys(data.photo_ids))
+    found = await db.photos.find({"id": {"$in": ids}, "album_id": album_id, "is_deleted": False}, {"_id": 0}).to_list(len(ids))
+    by_id = {p["id"]: p for p in found}
+    photos = [by_id[i] for i in ids if i in by_id]
+    if not photos:
+        raise HTTPException(status_code=400, detail="No photo to place")
+    return {"pages": deterministic_layout(photos, album.get("orientation", "portrait"), keep_order=True)}
 
 @router.post("/albums/{album_id}/repack-pages")
 async def repack_pages(album_id: str, data: RepackPagesInput, user: dict = Depends(get_current_user)):
