@@ -261,3 +261,30 @@ def test_the_new_order_email_says_who_where_and_what_to_collect(app, monkeypatch
     assert subject == "[New order] EB-5F4C0509 — Rita Haddad — 136.10 USD"
     assert "70123456" in body and "Byblos — printed × 2" in body and "Tyre — printed × 1" in body
     assert "Promo code WELCOME10: −13.90 USD" in body and "To collect in cash by the courier: 136.10 USD" in body
+
+
+def test_the_admin_pays_only_the_delivery(client, db, shop, online_payment, monkeypatch):
+    """The admin's own orders (samples, albums for the shop): the album is
+    free, only the delivery is paid."""
+    from app.core import auth
+
+    me = client.get("/api/auth/me", headers=shop["headers"]).json()
+    monkeypatch.setattr(auth, "ADMIN_EMAIL", me["email"])
+    a, b = shop["album"]("Byblos"), shop["album"]("Tyre", pages=60)
+    _add(client, shop, a, quantity=2)
+    cart = _add(client, shop, b, "digital").json()
+    assert all(line["line_total_cents"] == 0 for line in cart["items"])
+    assert cart["shipping_cents"] == SHIPPING_PRICE_CENTS and cart["total_cents"] == SHIPPING_PRICE_CENTS
+    res = _checkout(client, shop)
+    assert res.status_code == 200, res.text
+    orders = res.json()["orders"]
+    assert all(o["unit_price_cents"] == 0 for o in orders)
+    assert sum(o["total_price_cents"] for o in orders) == SHIPPING_PRICE_CENTS
+
+
+def test_a_customer_still_pays_the_album(client, db, shop, online_payment, monkeypatch):
+    from app.core import auth
+
+    monkeypatch.setattr(auth, "ADMIN_EMAIL", "someone-else@example.com")
+    cart = _add(client, shop, shop["album"]("Byblos")).json()
+    assert cart["total_cents"] == compute_order_price_cents("A4", 24) + SHIPPING_PRICE_CENTS

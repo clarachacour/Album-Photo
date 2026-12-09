@@ -11,10 +11,15 @@ from app.services.pricing import (
     compute_digital_price_cents,
     compute_order_price_cents,
 )
+from app.core.auth import is_admin
 from app.services.promo_codes import discount_cents
 
 
-def unit_price_cents(album: dict, kind: str) -> int:
+def unit_price_cents(album: dict, kind: str, user: Optional[dict] = None) -> int:
+    """An album's price. Nothing for the admin's own orders (samples,
+    albums for the shop…): only the delivery is paid."""
+    if is_admin(user):
+        return 0
     pages = billed_page_count(album)
     return (compute_digital_price_cents if kind == "digital" else compute_order_price_cents)(album.get("size", "A4"), pages)
 
@@ -38,7 +43,7 @@ async def build_order_doc(
     delivery). `paid_online`: the online payment (Whish Pay) that paid for
     it — the order starts "paid", nothing for the courier to collect."""
     digital = kind == "digital"
-    unit_price = unit_price_cents(album, kind)
+    unit_price = unit_price_cents(album, kind, user)
     quantity = 1 if digital else quantity
     # No combined price: the PDF and the printed book of the same album are
     # each at their own price.

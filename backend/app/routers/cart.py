@@ -111,7 +111,7 @@ async def _view(user: dict) -> dict:
             continue  # the album was deleted: gone from the cart too
         kept.append(item)
         await _slim_stored_cover(album)
-        unit = unit_price_cents(album, item["kind"])
+        unit = unit_price_cents(album, item["kind"], user)
         quantity = 1 if item["kind"] == "digital" else int(item.get("quantity") or 1)
         lines.append({
             **item,

@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom"
 import { useTranslation } from "react-i18next";
 import { api, coverItemImageSrc } from "@/lib/api";
 import { useCart } from "@/lib/cart";
+import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { FREE_TRIAL, SHIPPING_PRICE, billedPageCount, computeDigitalPrice, computeUnitPrice } from "@/lib/pricing";
@@ -19,6 +20,7 @@ export default function OrderCheckoutPage() {
   const { albumId } = useParams();
   const nav = useNavigate();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const { cart, refresh, add, remove } = useCart();
   const [album, setAlbum] = useState(null);
@@ -90,8 +92,11 @@ export default function OrderCheckoutPage() {
   const emptyPages = [...new Set(empties.filter((e) => e.pageIndex !== undefined).map((e) => e.pageIndex + 1))];
   const emptyOnCover = empties.some((e) => e.side);
   const pageCount = album ? billedPageCount(album) : 0;
-  const printPrice = album ? computeUnitPrice(album.size || "A4", pageCount) : 0;
-  const digitalPrice = album ? computeDigitalPrice(album.size || "A4", pageCount) : 0;
+  // The admin's own orders: the album is free, only the delivery is paid
+  // (the server charges the same, see unit_price_cents).
+  const free = !!user?.is_admin;
+  const printPrice = album && !free ? computeUnitPrice(album.size || "A4", pageCount) : 0;
+  const digitalPrice = album && !free ? computeDigitalPrice(album.size || "A4", pageCount) : 0;
   const subtotal = (kinds.print ? printPrice * quantity : 0) + (kinds.digital ? digitalPrice : 0);
   // With a gift card, the delivery is counted here too (the card includes
   // it), then the card's credit taken off.
