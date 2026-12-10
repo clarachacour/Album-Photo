@@ -1,4 +1,5 @@
 """Every email the app sends (customers, printer, delivery)."""
+import base64
 import html
 import logging
 import smtplib
@@ -10,6 +11,7 @@ from email.utils import formataddr, formatdate, make_msgid, parseaddr
 
 from app.config import (
     ADMIN_EMAIL,
+    BREVO_API_KEY,
     BACKEND_URL,
     DELIVERY_EMAIL,
     ALBUM_EXPIRING_WARNING_DAYS_BEFORE,
@@ -51,8 +53,54 @@ SEND_TIMEOUT_SECONDS = 8
 RETRY_PAUSES_SECONDS = (1, 2)
 
 
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _send_with_brevo_api(to_email, subject, body, html_body=None, reply_to=None, attachments=None):
+    """The same email through Brevo's web API: one HTTPS request, tried
+    again (like SMTP) when Brevo doesn't answer in time or is busy."""
+    import requests
+
+    header, address = sender()
+    payload = {
+        "sender": {"name": parseaddr(header)[0] or "Everbook", "email": address},
+        "to": [{"email": to_email}],
+        # A line break would make the subject invalid.
+        "subject": " ".join(str(subject).split()),
+        "textContent": body,
+    }
+    if html_body:
+        payload["htmlContent"] = html_body
+    if reply_to:
+        payload["replyTo"] = {"email": parseaddr(" ".join(str(reply_to).split()))[1] or reply_to}
+    if attachments:
+        payload["attachment"] = [{"name": name, "content": base64.b64encode(data).decode()} for name, data, _ in attachments]
+    headers = {"api-key": BREVO_API_KEY, "accept": "application/json", "content-type": "application/json"}
+    for attempt in range(1, SEND_ATTEMPTS + 1):
+        problem = None
+        try:
+            res = requests.post(BREVO_API_URL, json=payload, headers=headers, timeout=SEND_TIMEOUT_SECONDS)
+            if res.status_code < 300:
+                if attempt > 1:
+                    logger.warning(f"Email à {to_email} envoyé à la tentative {attempt}")
+                return
+            problem = f"Brevo {res.status_code} : {res.text[:200]}"
+            # A wrong key, address or content won't change by retrying.
+            if res.status_code < 500 and res.status_code != 429:
+                logger.error(f"Échec de l'envoi de l'email à {to_email} : {problem}")
+                return
+        except Exception as e:  # timeout, connection dropped
+            problem = str(e)
+        if attempt == SEND_ATTEMPTS:
+            logger.error(f"Échec de l'envoi de l'email à {to_email} après {attempt} tentatives : {problem}")
+            return
+        time.sleep(RETRY_PAUSES_SECONDS[attempt - 1])
+
+
 def send_email(to_email: str, subject: str, body: str, html_body: str = None, reply_to: str = None, attachments: list = None):
     """attachments: [(file name, bytes, "application/pdf")…], only given when there are some."""
+    if BREVO_API_KEY:
+        return _send_with_brevo_api(to_email, subject, body, html_body, reply_to, attachments)
     if not SMTP_HOST or not SMTP_USER or not SMTP_PASSWORD:
         # No email provider configured — log it so it's usable in local/dev
         # testing without silently failing. Set SMTP_HOST/SMTP_USER/

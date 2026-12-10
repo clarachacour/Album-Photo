@@ -70,3 +70,52 @@ def test_a_refused_login_is_not_tried_again(monkeypatch):
     calls = _fake_smtp(monkeypatch, failures=10, error=smtplib.SMTPAuthenticationError(535, b"bad"))
     email.send_email("client@example.com", "Confirmez", "Bonjour")
     assert calls["tries"] == 1
+
+
+class _Res:
+    def __init__(self, status, text=""):
+        self.status_code, self.text = status, text
+
+
+def _fake_brevo(monkeypatch, answers):
+    import requests
+
+    calls = []
+
+    def post(url, json=None, headers=None, timeout=None):
+        calls.append({"url": url, "json": json, "headers": headers})
+        answer = answers[min(len(calls), len(answers)) - 1]
+        if isinstance(answer, Exception):
+            raise answer
+        return _Res(answer)
+
+    monkeypatch.setattr(email, "BREVO_API_KEY", "test-key")
+    monkeypatch.setattr(email, "SMTP_FROM", "orders@everbook-album.com")
+    monkeypatch.setattr(requests, "post", post)
+    monkeypatch.setattr(email.time, "sleep", lambda s: None)
+    return calls
+
+
+def test_with_a_brevo_key_the_email_goes_through_its_api(monkeypatch):
+    calls = _fake_brevo(monkeypatch, [201])
+    email.send_email("client@example.com", "Votre\ncommande", "Bonjour", html_body="<p>Bonjour</p>",
+                     reply_to="Rita <rita@example.com>", attachments=[("a.pdf", b"%PDF", "application/pdf")])
+    (call,) = calls
+    body = call["json"]
+    assert call["url"] == email.BREVO_API_URL and call["headers"]["api-key"] == "test-key"
+    assert body["sender"] == {"name": "Everbook", "email": "orders@everbook-album.com"}
+    assert body["to"] == [{"email": "client@example.com"}] and body["subject"] == "Votre commande"
+    assert body["htmlContent"] == "<p>Bonjour</p>" and body["textContent"] == "Bonjour"
+    assert body["replyTo"] == {"email": "rita@example.com"}
+    assert body["attachment"] == [{"name": "a.pdf", "content": "JVBERg=="}]
+
+
+def test_brevo_slow_or_busy_is_tried_again_but_not_a_refusal(monkeypatch):
+    import requests
+
+    calls = _fake_brevo(monkeypatch, [requests.Timeout("timed out"), 503, 201])
+    email.send_email("client@example.com", "S", "B")
+    assert len(calls) == 3
+    calls = _fake_brevo(monkeypatch, [401])
+    email.send_email("client@example.com", "S", "B")
+    assert len(calls) == 1

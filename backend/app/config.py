@@ -103,6 +103,11 @@ SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
 SMTP_USER = os.environ.get("SMTP_USER")
 SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD")
 SMTP_FROM = os.environ.get("SMTP_FROM", SMTP_USER or "no-reply@albumai.local")
+# Brevo's API key (Brevo → SMTP & API → API keys), set on Cloud Run — never
+# in the code. When set, emails go through Brevo's web API (HTTPS), which
+# doesn't time out from Cloud Run the way SMTP connections did; SMTP stays
+# the way when it isn't set.
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY")
 # Whish Pay (whish-partners.pages.dev, "Whish Pay"): the keys Whish gives,
 # set on Cloud Run — never in the code. WHISH_ENV: "sandbox" (tests, no real
 # money) or "production". Online payment is on only once all three are set.
