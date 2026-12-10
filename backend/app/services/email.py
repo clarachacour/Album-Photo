@@ -150,10 +150,21 @@ def send_email(to_email: str, subject: str, body: str, html_body: str = None, re
     # connection: tried again a moment later before giving up. A refused
     # login or address won't change by retrying: given up at once.
     for attempt in range(1, SEND_ATTEMPTS + 1):
+        # Where it stopped, and which of Brevo's servers it reached: says
+        # in the error whether the connection never opened or Brevo
+        # stopped answering after.
+        step, peer = "connexion", "?"
         try:
             with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=SEND_TIMEOUT_SECONDS) as server:
+                try:
+                    peer = server.sock.getpeername()[0]
+                except Exception:
+                    pass
+                step = "starttls"
                 server.starttls()
+                step = "login"
                 server.login(SMTP_USER, SMTP_PASSWORD)
+                step = "envoi"
                 server.sendmail(from_address, [to_email], raw)
             if attempt > 1:
                 logger.warning(f"Email à {to_email} envoyé à la tentative {attempt}")
@@ -162,8 +173,9 @@ def send_email(to_email: str, subject: str, body: str, html_body: str = None, re
             logger.error(f"Échec de l'envoi de l'email à {to_email} : {e}")
             return
         except Exception as e:
+            logger.warning(f"Email à {to_email}, tentative {attempt} : {e} (étape : {step}, serveur {peer})")
             if attempt == SEND_ATTEMPTS:
-                logger.error(f"Échec de l'envoi de l'email à {to_email} après {attempt} tentatives : {e}")
+                logger.error(f"Échec de l'envoi de l'email à {to_email} après {attempt} tentatives : {e} (étape : {step}, serveur {SMTP_HOST} {peer}:{SMTP_PORT})")
                 return
             time.sleep(RETRY_PAUSES_SECONDS[attempt - 1])
 
