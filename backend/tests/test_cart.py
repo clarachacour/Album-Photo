@@ -144,11 +144,11 @@ def test_only_the_owners_albums_and_not_twice(client, db, shop):
     assert client.post("/api/cart/items", json={"album_id": a, "kind": "print"}, headers=stranger).status_code == 404
     assert checkout(client, json={"accepted_terms_version": TERMS_VERSION}, headers=stranger).status_code == 400  # empty
     _add(client, shop, a)
-    # Ordered meanwhile on its own: the cart says so, checkout refuses.
+    # Ordered meanwhile on its own: it leaves the cart, nothing to order twice.
     asyncio.run(db.orders.insert_one({"id": "x-1", "album_id": a, "kind": "print", "user_id": "u", "status": "printing"}))
     cart = client.get("/api/cart", headers=shop["headers"]).json()
-    assert cart["items"][0]["problem"] == "already_ordered" and cart["total_cents"] == 0
-    assert _checkout(client, shop).status_code == 409
+    assert cart["count"] == 0 and cart["total_cents"] == 0
+    assert _checkout(client, shop).status_code == 400  # empty
 
 
 def test_one_confirmation_email_lists_everything(app, monkeypatch):
@@ -288,3 +288,14 @@ def test_a_customer_still_pays_the_album(client, db, shop, online_payment, monke
     monkeypatch.setattr(auth, "ADMIN_EMAIL", "someone-else@example.com")
     cart = _add(client, shop, shop["album"]("Byblos")).json()
     assert cart["total_cents"] == compute_order_price_cents("A4", 24) + SHIPPING_PRICE_CENTS
+
+
+def test_an_album_already_ordered_leaves_the_cart_by_itself(client, db, shop, online_payment):
+    a, b = shop["album"]("Byblos"), shop["album"]("Tyre")
+    _add(client, shop, a)
+    _add(client, shop, b)
+    # Ordered some other way meanwhile, the cart still holding it.
+    asyncio.run(db.orders.insert_one({"id": "o-x", "album_id": a, "kind": "print", "user_id": "someone"}))
+    cart = client.get("/api/cart", headers=shop["headers"]).json()
+    assert [line["album_id"] for line in cart["items"]] == [b]
+    assert cart["count"] == 1

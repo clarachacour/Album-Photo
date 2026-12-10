@@ -109,6 +109,9 @@ async def _view(user: dict) -> dict:
         album = await db.albums.find_one({"id": item["album_id"], "user_id": user["id"]}, ALBUM_FIELDS)
         if not album:
             continue  # the album was deleted: gone from the cart too
+        problem = await _problem(album, item["kind"])
+        if problem == "already_ordered":
+            continue  # ordered (another tab, an earlier payment…): its place in the cart is over
         kept.append(item)
         await _slim_stored_cover(album)
         unit = unit_price_cents(album, item["kind"], user)
@@ -119,7 +122,7 @@ async def _view(user: dict) -> dict:
             "unit_price_cents": unit,
             "line_total_cents": unit * quantity,
             "page_count": billed_page_count(album),
-            "problem": await _problem(album, item["kind"]),
+            "problem": problem,
             "album": {k: v for k, v in album.items() if k != "pages"},
         })
     if len(kept) != len(await _items(user)):
