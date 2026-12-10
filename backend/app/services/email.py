@@ -2,6 +2,7 @@
 import html
 import logging
 import smtplib
+import time
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -41,6 +42,13 @@ def sender() -> tuple:
     ("Everbook <orders@…>") is kept."""
     name, address = parseaddr(SMTP_FROM)
     return formataddr((name or "Everbook", address)), address
+
+
+# Each try waits SEND_TIMEOUT_SECONDS at most; the request that sends the
+# email (a signup…) waits for it, hence a few short tries.
+SEND_ATTEMPTS = 3
+SEND_TIMEOUT_SECONDS = 8
+RETRY_PAUSES_SECONDS = (1, 2)
 
 
 def send_email(to_email: str, subject: str, body: str, html_body: str = None, reply_to: str = None, attachments: list = None):
@@ -86,12 +94,30 @@ def send_email(to_email: str, subject: str, body: str, html_body: str = None, re
             # "Reply" in the mail app then writes to this address (the
             # customer, for the contact form) instead of to the site.
             msg["Reply-To"] = " ".join(str(reply_to).split())
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as server:
-            server.starttls()
-            server.login(SMTP_USER, SMTP_PASSWORD)
-            server.sendmail(from_address, [to_email], msg.as_string())
+        raw = msg.as_string()
     except Exception as e:
         logger.error(f"Échec de l'envoi de l'email à {to_email} : {e}")
+        return
+    # The email service sometimes doesn't answer in time, or drops the
+    # connection: tried again a moment later before giving up. A refused
+    # login or address won't change by retrying: given up at once.
+    for attempt in range(1, SEND_ATTEMPTS + 1):
+        try:
+            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=SEND_TIMEOUT_SECONDS) as server:
+                server.starttls()
+                server.login(SMTP_USER, SMTP_PASSWORD)
+                server.sendmail(from_address, [to_email], raw)
+            if attempt > 1:
+                logger.warning(f"Email à {to_email} envoyé à la tentative {attempt}")
+            return
+        except (smtplib.SMTPAuthenticationError, smtplib.SMTPRecipientsRefused, smtplib.SMTPSenderRefused) as e:
+            logger.error(f"Échec de l'envoi de l'email à {to_email} : {e}")
+            return
+        except Exception as e:
+            if attempt == SEND_ATTEMPTS:
+                logger.error(f"Échec de l'envoi de l'email à {to_email} après {attempt} tentatives : {e}")
+                return
+            time.sleep(RETRY_PAUSES_SECONDS[attempt - 1])
 
 # Everbook's on-site color tokens (frontend/src/index.css :root) — kept as
 # the single source of truth for every branded email built with

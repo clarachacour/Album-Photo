@@ -29,3 +29,44 @@ def test_the_email_sent_carries_the_name(monkeypatch):
     email.send_email("client@example.com", "Votre commande", "Bonjour")
     assert sent["frm"] == "orders@everbook-album.com"
     assert "From: Everbook <orders@everbook-album.com>" in sent["raw"]
+
+
+def _fake_smtp(monkeypatch, failures, error=TimeoutError("timed out")):
+    calls = {"tries": 0, "sent": 0}
+
+    class FakeSMTP:
+        def __init__(self, *a, **k):
+            calls["tries"] += 1
+            if calls["tries"] <= failures:
+                raise error
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def starttls(self): pass
+        def login(self, *a): pass
+        def sendmail(self, *a): calls["sent"] += 1
+
+    for name, value in (("SMTP_HOST", "smtp.example.com"), ("SMTP_USER", "u"), ("SMTP_PASSWORD", "p")):
+        monkeypatch.setattr(email, name, value)
+    monkeypatch.setattr(email.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(email.time, "sleep", lambda s: None)
+    return calls
+
+
+def test_an_email_service_too_slow_is_tried_again(monkeypatch):
+    calls = _fake_smtp(monkeypatch, failures=2)
+    email.send_email("client@example.com", "Confirmez", "Bonjour")
+    assert calls == {"tries": 3, "sent": 1}
+
+
+def test_it_gives_up_after_a_few_tries(monkeypatch):
+    calls = _fake_smtp(monkeypatch, failures=10)
+    email.send_email("client@example.com", "Confirmez", "Bonjour")
+    assert calls == {"tries": email.SEND_ATTEMPTS, "sent": 0}
+
+
+def test_a_refused_login_is_not_tried_again(monkeypatch):
+    import smtplib
+
+    calls = _fake_smtp(monkeypatch, failures=10, error=smtplib.SMTPAuthenticationError(535, b"bad"))
+    email.send_email("client@example.com", "Confirmez", "Bonjour")
+    assert calls["tries"] == 1
