@@ -239,6 +239,8 @@ def test_the_team_gets_one_email_per_order(client, shop, monkeypatch):
         client.post("/api/cart/items", json={"album_id": shop["album"](title), "kind": "print", "quantity": 1}, headers=shop["headers"])
     orders = _checkout(client, shop).json()["orders"]
     assert len(orders) == 2 and len(team) == 1 and sorted(team[0]) == sorted(o["id"] for o in orders)
+    # Each order keeps the pages it was charged for.
+    assert all(o["page_count"] == 24 for o in orders)
 
 
 def test_the_new_order_email_says_who_where_and_what_to_collect(app, monkeypatch):
@@ -248,7 +250,7 @@ def test_the_new_order_email_says_who_where_and_what_to_collect(app, monkeypatch
     monkeypatch.setattr(email_module, "send_email", lambda to, subject, body, html_body=None, reply_to=None: sent.append((to, subject, body)))
     address = {**ADDRESS, "full_name": "Rita Haddad", "phone": "70123456"}
     orders = [
-        {"id": "5f4c0509-1", "album_title": "Byblos", "kind": "print", "quantity": 2, "size": "A4", "orientation": "portrait", "unit_price_cents": 5300,
+        {"id": "5f4c0509-1", "album_title": "Byblos", "kind": "print", "quantity": 2, "size": "A4", "orientation": "portrait", "unit_price_cents": 5300, "page_count": 44,
          "shipping_price_cents": 500, "total_price_cents": 10460, "promo_code": "WELCOME10", "promo_discount_cents": 1040,
          "shipping_address": address, "currency": "usd"},
         {"id": "6a1b0000-2", "album_title": "Tyre", "kind": "print", "quantity": 1, "size": "A5", "orientation": "landscape", "unit_price_cents": 3500,
@@ -261,6 +263,10 @@ def test_the_new_order_email_says_who_where_and_what_to_collect(app, monkeypatch
     assert subject == "[New order] EB-5F4C0509 — Rita Haddad — 136.10 USD"
     assert "70123456" in body and "Byblos — printed × 2" in body and "Tyre — printed × 1" in body
     assert "Promo code WELCOME10: −13.90 USD" in body and "To collect in cash by the courier: 136.10 USD" in body
+    # Each album: its format, pages and price; then the total paid.
+    assert "Byblos — printed × 2, A4 portrait, 44 pages — 106.00 USD (53.00 USD each)" in body
+    assert "Tyre — printed × 1, A5 landscape — 35.00 USD" in body
+    assert "Total paid: 136.10 USD" in body
 
 
 def test_the_admin_pays_only_the_delivery(client, db, shop, online_payment, monkeypatch):

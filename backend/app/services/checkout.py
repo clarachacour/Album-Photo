@@ -60,6 +60,8 @@ async def build_order_doc(
         "kind": kind,
         "quantity": quantity,
         "unit_price_cents": unit_price,
+        # The pages charged for, as the album had them when ordered.
+        "page_count": billed_page_count(album),
         "shipping_price_cents": shipping,
         "credit_cents": credit,
         "total_price_cents": unit_price * quantity + shipping - credit - discount,

@@ -1128,7 +1128,11 @@ def send_team_new_order_email(orders: list, customer: dict):
 
     def album(o):
         what = "PDF" if o.get("kind") == "digital" else f"printed × {o.get('quantity', 1)}"
-        return f"{o.get('album_title', 'Album')} — {what}, {o.get('size', '')} {o.get('orientation', '')} ({order_number(o)})"
+        pages = f", {o['page_count']} pages" if o.get("page_count") else ""
+        qty = 1 if o.get("kind") == "digital" else int(o.get("quantity") or 1)
+        unit = int(o.get("unit_price_cents") or 0)
+        price = money(unit * qty) + (f" ({money(unit)} each)" if qty > 1 else "")
+        return f"{o.get('album_title', 'Album')} — {what}, {o.get('size', '')} {o.get('orientation', '')}{pages} — {price} ({order_number(o)})"
 
     lines = [f"Customer: {name} — {customer.get('email', '')}" + (f" — {addr['phone']}" if addr.get("phone") else "")]
     if prints:
@@ -1146,6 +1150,7 @@ def send_team_new_order_email(orders: list, customer: dict):
     credit = sum(int(o.get("gift_credit_cents") or 0) for o in orders)
     if credit:
         lines.append(f"Gift card credit: −{money(credit)}")
+    lines.append(f"Total paid: {money(sum(int(o.get('total_price_cents') or 0) for o in orders))}")
     paid_online = [o for o in orders if _paid_online(o)]
     if paid_online:
         lines.append(f"Paid online ({'card' if any((o.get('payment') or {}).get('provider') == 'card' for o in paid_online) else 'Whish Pay'}): {money(sum(int(o.get('total_price_cents') or 0) for o in paid_online))}")
