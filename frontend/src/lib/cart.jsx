@@ -12,7 +12,9 @@ export function CartProvider({ children }) {
   const [cart, setCart] = useState(null);
 
   const refresh = useCallback(async () => {
-    if (!user) return setCart(null);
+    // An account whose email isn't confirmed yet has no cart (the server
+    // answers 403 until the link in the email is clicked).
+    if (!user || user.email_verified === false) return setCart(null);
     try {
       const { data } = await api.get("/cart");
       setCart(data);
