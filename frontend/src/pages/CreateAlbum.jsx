@@ -5,7 +5,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { textList } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
-import { DEFAULT_COVER, defaultLogoItem, getTemplate } from "@/lib/coverTemplates";
+import { getTemplate } from "@/lib/coverTemplates";
 import { findTemplate, templateFormat } from "@/lib/coverThemes";
 import { makeCoverEditingActions, cryptoRandom } from "@/lib/coverEditing";
 import { CoverFrontPage } from "@/components/book/CoverFrontPage";
@@ -23,32 +23,8 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useGuidedTour, TourHelpButton } from "@/components/tour/GuidedTour";
 import { COVER_TOUR } from "@/components/tour/tours";
 import { useDeselectOutside } from "@/lib/useDeselectOutside";
+import { coverFromTemplate } from "@/lib/templateCover";
 
-function defaultCoverPayload(chosenTemplate) {
-  const tplCover = chosenTemplate?.cover || {};
-  return {
-    bg_color: DEFAULT_COVER.bg_color,
-    accent_color: DEFAULT_COVER.accent_color,
-    text_color: DEFAULT_COVER.text_color,
-    title_font: DEFAULT_COVER.title_font,
-    title_font_weight: DEFAULT_COVER.title_font_weight,
-    // Spread every field the template sets (colors, title size/position, spine
-    // subtitle, or anything added later) — nothing gets silently dropped just
-    // because this function wasn't updated to know about a new field name.
-    ...tplCover,
-    // template_item_id: lets "Reset position" find the element's place in
-    // the template (see lib/coverDefaults.js).
-    extra_items: tplCover.extra_items ? tplCover.extra_items.map((it) => ({ ...it, id: cryptoRandom(), template_item_id: it.id })) : [defaultLogoItem()],
-    // No default back_extra_items — CoverBackPage already shows
-    // album.country automatically (and gracefully renders nothing if it's
-    // never been set) whenever there are no back_extra_items at all. A
-    // pre-added-but-empty "country" text item here used to block that
-    // automatic display without ever showing anything itself, and looked
-    // like a mystery empty box to select and delete before this display
-    // was even reachable.
-    back_extra_items: tplCover.back_extra_items ? tplCover.back_extra_items.map((it) => ({ ...it, id: cryptoRandom(), template_item_id: it.id })) : [],
-  };
-}
 
 function CreationProgressScreen({ progress }) {
   const { t } = useTranslation();
@@ -249,7 +225,7 @@ export default function CreateAlbum() {
           target_pages: targetPages,
           title: chosenTemplate?.title || t("createAlbum.untitled"),
           cover_template_id: chosenTemplate?.id || "default",
-          cover: defaultCoverPayload(chosenTemplate),
+          cover: coverFromTemplate(chosenTemplate),
           lang: i18n.language?.startsWith("fr") ? "fr" : "en",
         });
         albumHistory.resetState(data);

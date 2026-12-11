@@ -1608,5 +1608,17 @@
     "confirm": "Régénérer l'album ? Toutes les pages, sauf la première (le titre), vont être recréées automatiquement à partir de vos photos, comme à la création de l'album. Toutes les modifications que vous avez faites sur ces pages seront supprimées : photos déplacées, échangées, recadrées ou zoomées, textes ajoutés, mises en page et pages ajoutées. La couverture et vos photos sont gardées. Cette action ne peut pas être annulée.",
     "confirmLabel": "Oui, régénérer",
     "error": "L'album n'a pas pu être régénéré. Réessayez."
+  },
+  "coverTemplatePicker": {
+    "section": "Modèle de couverture",
+    "button": "Changer de modèle",
+    "title": "Modèle de couverture",
+    "hint": "Revenez au modèle d'origine de votre couverture, ou choisissez-en un autre. Seule la couverture change : les pages de votre album restent telles quelles.",
+    "original": "Votre modèle d'origine",
+    "originalTag": "modèle d'origine",
+    "plain": "Couverture simple",
+    "confirm": "Attention : votre couverture va repartir exactement comme ce modèle. Tout ce que vous avez mis ou modifié sur la couverture (titre, photos, textes, couleurs, icônes, avant, dos et reliure) sera remplacé. Les pages de votre album ne changent pas. Vous pourrez revenir en arrière avec le bouton « Annuler » de l'éditeur.",
+    "confirmLabel": "Appliquer ce modèle",
+    "applied": "Le modèle a été appliqué à la couverture"
   }
 }

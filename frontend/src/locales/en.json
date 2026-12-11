@@ -1608,5 +1608,17 @@
     "confirm": "Regenerate the album? Every page except the first one (the title) will be made again automatically from your photos, as when the album was created. All the changes you made to these pages will be deleted: photos moved, swapped, cropped or zoomed, added texts, chosen layouts and added pages. The cover and your photos are kept. This can't be undone.",
     "confirmLabel": "Yes, regenerate",
     "error": "The album couldn't be regenerated. Please try again."
+  },
+  "coverTemplatePicker": {
+    "section": "Cover template",
+    "button": "Change template",
+    "title": "Cover template",
+    "hint": "Go back to your cover's original template, or choose another one. Only the cover changes: your album's pages stay as they are.",
+    "original": "Your original template",
+    "originalTag": "original template",
+    "plain": "Plain cover",
+    "confirm": "Careful: your cover will start again exactly as this template. Everything you added or changed on the cover (title, photos, texts, colors, icons, front, back and spine) will be replaced. Your album's pages don't change. You can go back with the editor's \"Undo\" button.",
+    "confirmLabel": "Apply this template",
+    "applied": "The template was applied to the cover"
   }
 }

@@ -22,6 +22,8 @@ import { ProcessingScreen } from "@/components/editor/ProcessingScreen";
 import { RepackPagesForm } from "@/components/editor/RepackPagesForm";
 import { spreadNumberToPageCount, viewForPage } from "@/components/editor/spreads";
 import PageOverview from "@/components/editor/PageOverview";
+import CoverTemplatePicker from "@/components/editor/CoverTemplatePicker";
+import { coverFromTemplate } from "@/lib/templateCover";
 import { cryptoRandom } from "@/lib/cryptoRandom";
 import { MAX_ALBUM_PAGES } from "@/lib/pricing";
 import { fitItemToPhoto, placeInSlot } from "@/lib/photoFit";
@@ -98,6 +100,20 @@ export default function AlbumEditor() {
   // photos, as at its creation — what was changed here is lost, so asked
   // first. Edits waiting are saved before (nothing lost if it's refused).
   const regeneratingRef = useRef(false);
+
+  // "Change the cover's template": the cover starts again exactly as the
+  // template chosen has it (its original one, or another) — title, photos,
+  // texts, colours added are replaced, after a warning. Undoable; the
+  // album's pages don't change.
+  const [templatePicker, setTemplatePicker] = useState(false);
+  const applyCoverTemplate = async (tpl) => {
+    if (!(await confirm({ message: t("coverTemplatePicker.confirm"), confirmLabel: t("coverTemplatePicker.confirmLabel") }))) return;
+    setCoverSel(null);
+    setSelected(null);
+    setAlbum((prev) => (prev ? { ...prev, title: tpl?.title || t("createAlbum.untitled"), cover: coverFromTemplate(tpl), cover_template_id: tpl?.id || "default" } : prev));
+    setTemplatePicker(false);
+    toast.success(t("coverTemplatePicker.applied"));
+  };
   const confirm = useConfirm();
   // Back to the album's photos (the creation's last step): add or remove
   // some, then make the album again from them. Edits waiting are saved.
@@ -1485,6 +1501,21 @@ export default function AlbumEditor() {
             </button>
           </div>
 
+          {!album.was_ordered && (
+            <div className="border-t border-[color:var(--border-soft)] pt-4 mb-4">
+              <div className="eyebrow mb-3">{t("coverTemplatePicker.section")}</div>
+              <button
+                type="button"
+                onClick={() => setTemplatePicker(true)}
+                data-testid="editor-change-cover-template"
+                className="w-full inline-flex items-center justify-center gap-2 border border-ink/30 py-2.5 hover:border-[color:var(--ink)] transition-colors"
+              >
+                <LayoutGrid size={14} />
+                <span className="text-xs font-semibold tracking-widest uppercase">{t("coverTemplatePicker.button")}</span>
+              </button>
+            </div>
+          )}
+
           {/* The cover's color, without having to select the cover first
               (selecting it shows the same field among its settings). */}
           {!coverSel && (
@@ -1561,6 +1592,14 @@ export default function AlbumEditor() {
         </aside>
       </div>
       {tour.element}
+      {templatePicker && (
+        <CoverTemplatePicker
+          currentId={album.cover_template_id}
+          orientation={album.orientation || "portrait"}
+          onPick={applyCoverTemplate}
+          onClose={() => setTemplatePicker(false)}
+        />
+      )}
       {showOverview && (
         <PageOverview
           album={album}

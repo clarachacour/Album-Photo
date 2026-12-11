@@ -35,6 +35,8 @@ export function editableContent(album) {
     year: album.year,
     pages: album.pages,
     cover: album.cover || {},
+    // The cover's template (chosen again in the editor: see CoverTemplatePicker).
+    cover_template_id: album.cover_template_id,
   };
 }
 
