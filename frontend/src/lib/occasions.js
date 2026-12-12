@@ -18,6 +18,7 @@ export const OCCASIONS = {
       ["/theme-covers/travel-hawaii.webp", "Bali, Indonesia"],
       ["/theme-covers/travel-thailand.webp", "Thailand, Southeast Asia"],
       ["/theme-covers/travel-paros.webp", "Paros, Greece"],
+      ["/theme-covers/travel-magic.webp", "Magic, Paris"],
       ["/theme-covers/travel-morocco.webp", "Morocco, Africa"],
       ["/theme-covers/travel-australia.webp", "Australia, Oceania"],
       ["/theme-covers/travel-barcelona.webp", "Barcelona, Catalonia"],

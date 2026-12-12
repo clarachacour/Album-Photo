@@ -5,6 +5,7 @@
 // reference designs, not a locked-in flat image.
 import {
   TRAVEL_SICILY_ICON,
+  TRAVEL_MAGIC_ICON,
   TRAVEL_HAWAII_ICON,
   TRAVEL_THAILAND_ICON,
   TRAVEL_PAROS_ICON,
@@ -332,6 +333,33 @@ export const COVER_THEMES = [
           extra_items: [
             iconItem(TRAVEL_PAROS_ICON, "travel_paros", { x: 0.151, y: 0.42, w: 0.698, h: 0.5 }),
             textItem("subtitle", "Greece", { role: "subtitle", x: 0.44, y: 0.22, w: 0.5, h: 0.08, font: BALOO, font_weight: "700", font_size: 28, color: "#7EB6DB", text_align: "right" }),
+          ],
+        },
+      },
+      {
+        // A theme-park trip: a fairytale castle under fireworks, on night
+        // blue. No brand name or logo — the customer writes their own title.
+        id: "travel-magic",
+        name: "Magic, Paris",
+        landingImage: "/theme-covers/travel-magic.webp",
+        title: "Magic",
+        cover: {
+          bg_color: "#142347",
+          accent_color: "#E9C46A",
+          text_color: "#F6DDE4",
+          title_font: BALOO,
+          title_font_weight: "800",
+          title_font_size: 66,
+          title_x: 0.05, title_y: 0.04, title_w: 0.89, title_h: 0.18,
+          spine_subtitle: "Paris",
+          spine_subtitle_color: "#E9C46A",
+          spine_subtitle_font: BALOO,
+          spine_subtitle_weight: "700",
+          spine_title_size: 34,
+          spine_title_font: BALOO,
+          extra_items: [
+            iconItem(TRAVEL_MAGIC_ICON, "travel_magic", { x: 0.131, y: 0.37, w: 0.738, h: 0.63 }),
+            textItem("subtitle", "Paris", { role: "subtitle", x: 0.44, y: 0.22, w: 0.5, h: 0.08, font: BALOO, font_weight: "700", font_size: 28, color: "#E9C46A", text_align: "right" }),
           ],
         },
       },
