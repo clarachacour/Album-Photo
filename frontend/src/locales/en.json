@@ -1215,7 +1215,7 @@
       },
       "book": {
         "title": "Your album",
-        "body": "Here is your album, as it will be printed. To flip through it, use the arrows just below. The first page is the cover: click it to change its colors or title, or to add text and images."
+        "body": "Here is your album, as it will be printed. To flip through it, use the arrows just below. The first page is the cover: click it to change its colors and title, or to add a text, an image, icons (large drawings to place on the cover) or a silhouette."
       },
       "firstPage": {
         "title": "Your first page",
@@ -1265,6 +1265,10 @@
         "title": "Your tools",
         "body": "Undo and redo (Ctrl+Z / Ctrl+Y), save (the album also saves automatically) and add text anywhere in the book.",
         "bodyTouch": "Undo and redo, save (the album also saves automatically) and add text anywhere in the book."
+      },
+      "coverTemplate": {
+        "title": "The cover template",
+        "body": "Want to start over? \"Change template\" brings back your original cover, or applies another of our templates. Careful: everything you put on the cover is then replaced (the pages don't change)."
       },
       "order": {
         "title": "Order",

@@ -1215,7 +1215,7 @@
       },
       "book": {
         "title": "Votre album",
-        "body": "Voici votre album, tel qu'il sera imprimé. Pour le feuilleter, utilisez les flèches juste en dessous. La première page est la couverture : cliquez dessus pour changer ses couleurs, son titre ou y ajouter du texte et des images."
+        "body": "Voici votre album, tel qu'il sera imprimé. Pour le feuilleter, utilisez les flèches juste en dessous. La première page est la couverture : cliquez dessus pour changer ses couleurs et son titre, ou y ajouter un texte, une image, des icônes (de grands dessins à poser sur la couverture) ou une silhouette."
       },
       "firstPage": {
         "title": "Votre première page",
@@ -1265,6 +1265,10 @@
         "title": "Vos outils",
         "body": "Annuler et rétablir (Ctrl+Z / Ctrl+Y), enregistrer (l'album s'enregistre aussi automatiquement) et ajouter du texte n'importe où dans le livre.",
         "bodyTouch": "Annuler et rétablir, enregistrer (l'album s'enregistre aussi automatiquement) et ajouter du texte n'importe où dans le livre."
+      },
+      "coverTemplate": {
+        "title": "Le modèle de couverture",
+        "body": "Envie de repartir de zéro ? « Changer de modèle » remet votre couverture d'origine, ou en applique une autre parmi nos modèles. Attention : tout ce que vous avez mis sur la couverture est alors remplacé (les pages ne changent pas)."
       },
       "order": {
         "title": "Commander",

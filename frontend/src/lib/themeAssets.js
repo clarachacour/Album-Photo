@@ -2,7 +2,7 @@
 // coverAssets.js on why they're files and must never be changed in place).
 export const TRAVEL_SICILY_ICON = "/cover-art/travel-sicily-v2.svg";
 // A fairytale castle with fireworks, one colour (the "Magic" cover, for a theme-park trip).
-export const TRAVEL_MAGIC_ICON = "/cover-art/travel-magic-v3.svg";
+export const TRAVEL_MAGIC_ICON = "/cover-art/travel-magic-v4.svg";
 export const TRAVEL_HAWAII_ICON = "/cover-art/travel-hawaii-v2.svg";
 export const TRAVEL_THAILAND_ICON = "/cover-art/travel-thailand-v2.svg";
 export const TRAVEL_PAROS_ICON = "/cover-art/travel-paros-v2.svg";

@@ -19,6 +19,7 @@ export const EDITOR_TOUR = [
   { key: "gallery", target: '[data-testid="photo-gallery"]' },
   { key: "addPhotos", target: '[data-tour="add-photos"]' },
   { key: "tools", target: '[data-tour="editor-tools"]' },
+  { key: "coverTemplate", target: '[data-testid="editor-change-cover-template"]' },
   { key: "order", target: `[data-testid="${TID.editorExportPdf}"]` },
   { key: "help", target: '[data-tour="tour-help"]' },
 ];
