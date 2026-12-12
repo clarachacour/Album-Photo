@@ -38,6 +38,17 @@ export function bestTitleLines(words, widthAt, ref, boxWidthPx, heightCap) {
 }
 
 /**
+ * The title's size once the size slider (scale) is applied: after the
+ * box's limits, so a title capped by its box's height can still be made
+ * bigger — but never wider than its box (widthCap): the print page cuts
+ * the title at its box's sides, so a title the slider had made wider was
+ * printed cut ("Dannouse" printed "Danno") while the editor showed it all.
+ */
+export function scaledTitleSize(size, scale, widthCap) {
+  return Math.max(10, Math.min(size * (scale ?? 1), Math.max(size, widthCap)));
+}
+
+/**
  * Fits the cover title to its box: measures the widest word with a canvas
  * and scales the font size so it fills the full width of the title box —
  * for every template, regardless of word length. This both shrinks long
@@ -124,9 +135,10 @@ export function useFitTitleFontSize({ containerWidth, boxWidthFraction, boxHeigh
       const best = singleLine
         ? { lines: [String(text)], size: Math.min((REF_PX * boxWidthPx) / Math.max(1, measure(String(text))) * 0.96, fitHeight ? heightCap(1) : Infinity) }
         : bestTitleLines(words.length ? words : [String(text)], measure, REF_PX, boxWidthPx, heightCap);
-      // The size slider (scale) applies last, after the box's limits: a
-      // title capped by its box's height can still be made bigger with it.
-      setFontSize(Math.max(10, best.size * (scale ?? 1)), best.lines);
+      // The widest the title can be set in its box's width (its lines as
+      // chosen): the size slider can't go past it.
+      const widthCap = (REF_PX * boxWidthPx) / Math.max(1, ...best.lines.map(measure)) * 0.96;
+      setFontSize(scaledTitleSize(best.size, scale, widthCap), best.lines);
     };
 
     // Measure immediately for a fast first paint...
